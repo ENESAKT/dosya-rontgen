@@ -65,10 +65,10 @@ class Verdict {
   }
 
   String get labelTr => switch (level) {
-        VerdictLevel.kirmizi => 'Kırmızı bayrak',
-        VerdictLevel.dikkat => 'Dikkat',
-        VerdictLevel.bulunamadi => 'Kırmızı bayrak bulunamadı',
-      };
+    VerdictLevel.kirmizi => 'Kırmızı bayrak',
+    VerdictLevel.dikkat => 'Dikkat',
+    VerdictLevel.bulunamadi => 'Kırmızı bayrak bulunamadı',
+  };
 }
 
 String hexOf(List<int> bytes, [int max = 16]) {

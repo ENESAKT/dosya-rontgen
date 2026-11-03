@@ -32,8 +32,8 @@ class BytesSource extends FileSource {
 
 class RandomAccessFileSource extends FileSource {
   RandomAccessFileSource(String path)
-      : _file = File(path).openSync(),
-        length = File(path).lengthSync();
+    : _file = File(path).openSync(),
+      length = File(path).lengthSync();
 
   final RandomAccessFile _file;
 

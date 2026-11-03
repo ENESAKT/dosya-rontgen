@@ -18,7 +18,8 @@ class OleEntry {
 }
 
 int _u16(Uint8List b, int o) => b[o] | (b[o + 1] << 8);
-int _u32(Uint8List b, int o) => b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24);
+int _u32(Uint8List b, int o) =>
+    b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24);
 
 const _endOfChain = 0xFFFFFFFE;
 const _free = 0xFFFFFFFF;
@@ -26,7 +27,8 @@ const _free = 0xFFFFFFFF;
 /// Returns the flattened directory tree, or null if the header is not a valid CFB.
 List<OleEntry>? parseOle2(FileSource src) {
   final h = src.read(0, 512);
-  if (h.length < 512 || h[0] != 0xD0 || h[1] != 0xCF || _u16(h, 0x1C) != 0xFFFE) return null;
+  if (h.length < 512 || h[0] != 0xD0 || h[1] != 0xCF || _u16(h, 0x1C) != 0xFFFE)
+    return null;
   final shift = _u16(h, 0x1E);
   if (shift != 9 && shift != 12) return null;
   final sectorSize = 1 << shift;
@@ -46,7 +48,11 @@ List<OleEntry>? parseOle2(FileSource src) {
     fatSectors.add(id);
   }
   var difat = firstDifat;
-  for (var n = 0; n < difatCount && difat < _endOfChain && fatSectors.length < fatCount; n++) {
+  for (
+    var n = 0;
+    n < difatCount && difat < _endOfChain && fatSectors.length < fatCount;
+    n++
+  ) {
     final sec = src.read(sectorOffset(difat), sectorSize);
     if (sec.length < sectorSize) break;
     final per = sectorSize ~/ 4 - 1;
@@ -125,32 +131,54 @@ List<Finding> ole2Findings(FileSource src, List<OleEntry>? entries) {
     }
   }
   if (vbaRoot != null) {
-    out.add(Finding(
-      id: 'ole2.vba',
-      severity: Severity.high,
-      titleTr: 'Belgede makro (VBA) var',
-      reasonTr: 'Eski biçimli Office dosyasında "$vbaRoot" makro deposu bulundu. Makrolar bilgisayarda program çalıştırabilir.',
-      evidence: Evidence(entryPath: vbaRoot),
-    ));
-  } else if (paths.any((p) => p == 'macros' || p == '_vba_project_cur' || p.startsWith('macros/'))) {
-    final hit = entries.firstWhere((e) => lower(e.path) == 'macros' || lower(e.path) == '_vba_project_cur' || lower(e.path).startsWith('macros/'));
-    out.add(Finding(
-      id: 'ole2.macro_storage',
-      severity: Severity.high,
-      titleTr: 'Makro deposu bulundu',
-      reasonTr: '"${hit.path}" eski Office belgelerinde makro tutan bir depodur.',
-      evidence: Evidence(entryPath: hit.path),
-    ));
+    out.add(
+      Finding(
+        id: 'ole2.vba',
+        severity: Severity.high,
+        titleTr: 'Belgede makro (VBA) var',
+        reasonTr:
+            'Eski biçimli Office dosyasında "$vbaRoot" makro deposu bulundu. Makrolar bilgisayarda program çalıştırabilir.',
+        evidence: Evidence(entryPath: vbaRoot),
+      ),
+    );
+  } else if (paths.any(
+    (p) => p == 'macros' || p == '_vba_project_cur' || p.startsWith('macros/'),
+  )) {
+    final hit = entries.firstWhere(
+      (e) =>
+          lower(e.path) == 'macros' ||
+          lower(e.path) == '_vba_project_cur' ||
+          lower(e.path).startsWith('macros/'),
+    );
+    out.add(
+      Finding(
+        id: 'ole2.macro_storage',
+        severity: Severity.high,
+        titleTr: 'Makro deposu bulundu',
+        reasonTr:
+            '"${hit.path}" eski Office belgelerinde makro tutan bir depodur.',
+        evidence: Evidence(entryPath: hit.path),
+      ),
+    );
   }
-  final objPool = entries.where((e) => lower(e.path).startsWith('objectpool') || lower(e.path).contains('ole10native')).toList();
+  final objPool = entries
+      .where(
+        (e) =>
+            lower(e.path).startsWith('objectpool') ||
+            lower(e.path).contains('ole10native'),
+      )
+      .toList();
   if (objPool.isNotEmpty) {
-    out.add(Finding(
-      id: 'ole2.embedded_object',
-      severity: Severity.medium,
-      titleTr: 'Gömülü nesne var',
-      reasonTr: 'Belgeye başka bir dosya ya da nesne gömülmüş ("${objPool.first.path}"); içinde program olabilir.',
-      evidence: Evidence(entryPath: objPool.first.path),
-    ));
+    out.add(
+      Finding(
+        id: 'ole2.embedded_object',
+        severity: Severity.medium,
+        titleTr: 'Gömülü nesne var',
+        reasonTr:
+            'Belgeye başka bir dosya ya da nesne gömülmüş ("${objPool.first.path}"); içinde program olabilir.',
+        evidence: Evidence(entryPath: objPool.first.path),
+      ),
+    );
   }
   return out;
 }

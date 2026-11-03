@@ -12,7 +12,8 @@ import 'package:dosya_rontgen/engine/analyzer.dart';
 import 'package:dosya_rontgen/engine/source.dart';
 import 'package:dosya_rontgen/engine/verdict.dart';
 
-String _pad(String s, int n) => s.length >= n ? '${s.substring(0, n - 1)}…' : s.padRight(n);
+String _pad(String s, int n) =>
+    s.length >= n ? '${s.substring(0, n - 1)}…' : s.padRight(n);
 
 void main(List<String> args) {
   final verbose = args.contains('-v');
@@ -22,7 +23,13 @@ void main(List<String> args) {
   final files = <File>[];
   for (final t in targets) {
     if (FileSystemEntity.isDirectorySync(t)) {
-      files.addAll(Directory(t).listSync().whereType<File>().where((f) => !f.uri.pathSegments.last.startsWith('_') && !f.uri.pathSegments.last.startsWith('.')));
+      files.addAll(
+        Directory(t).listSync().whereType<File>().where(
+          (f) =>
+              !f.uri.pathSegments.last.startsWith('_') &&
+              !f.uri.pathSegments.last.startsWith('.'),
+        ),
+      );
     } else {
       files.add(File(t));
     }
@@ -39,7 +46,9 @@ void main(List<String> args) {
     }
   }
 
-  stdout.writeln('${_pad('file', 22)} ${_pad('real type', 34)} ${_pad('verdict', 11)} ${_pad('expect', 17)} findings');
+  stdout.writeln(
+    '${_pad('file', 22)} ${_pad('real type', 34)} ${_pad('verdict', 11)} ${_pad('expect', 17)} findings',
+  );
   stdout.writeln('-' * 120);
   var mismatches = 0;
   for (final f in files) {
@@ -53,13 +62,24 @@ void main(List<String> args) {
       final expect = info?['expect'] as String?;
       final ok = expect == null ? '-' : (expect == level ? 'OK' : 'MISMATCH');
       if (ok == 'MISMATCH') mismatches++;
-      final ids = r.findings.where((x) => x.severity != Severity.info).map((x) => x.id).toSet().join(', ');
-      stdout.writeln('${_pad(base, 22)} ${_pad(r.realTypeLabelTr, 34)} ${_pad(level, 11)} ${_pad(expect == null ? '' : '$expect $ok', 17)} $ids');
+      final ids = r.findings
+          .where((x) => x.severity != Severity.info)
+          .map((x) => x.id)
+          .toSet()
+          .join(', ');
+      stdout.writeln(
+        '${_pad(base, 22)} ${_pad(r.realTypeLabelTr, 34)} ${_pad(level, 11)} ${_pad(expect == null ? '' : '$expect $ok', 17)} $ids',
+      );
       if (verbose) {
         stdout.writeln('    sha256 ${r.hashes?.sha256}');
-        if (r.apk != null) stdout.writeln('    apk package=${r.apk!.packageName} permissions=${r.apk!.permissions.length}');
+        if (r.apk != null)
+          stdout.writeln(
+            '    apk package=${r.apk!.packageName} permissions=${r.apk!.permissions.length}',
+          );
         for (final x in r.findings) {
-          stdout.writeln('    ${x.severity.name.padRight(6)} ${x.id}: ${x.titleTr} (${x.evidence})');
+          stdout.writeln(
+            '    ${x.severity.name.padRight(6)} ${x.id}: ${x.titleTr} (${x.evidence})',
+          );
         }
       }
     } finally {
@@ -67,6 +87,10 @@ void main(List<String> args) {
     }
   }
   stdout.writeln('-' * 120);
-  stdout.writeln(mismatches == 0 ? 'All expectations met.' : '$mismatches sample(s) did not get the expected verdict.');
+  stdout.writeln(
+    mismatches == 0
+        ? 'All expectations met.'
+        : '$mismatches sample(s) did not get the expected verdict.',
+  );
   exit(mismatches == 0 ? 0 : 1);
 }

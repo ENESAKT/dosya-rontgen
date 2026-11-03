@@ -1,0 +1,70 @@
+{
+ "bomba-demo.zip": {
+  "expect": "kirmizi"
+ },
+ "ekler.zip": {
+  "expect": "dikkat"
+ },
+ "fatura.docm": {
+  "expect": "kirmizi"
+ },
+ "fatura.pdf.exe": {
+  "expect": "kirmizi"
+ },
+ "faturalar.zip": {
+  "expect": "kirmizi"
+ },
+ "fotolar-zipslip.zip": {
+  "expect": "kirmizi"
+ },
+ "kargo-bilgisi.pdf": {
+  "expect": "kirmizi"
+ },
+ "kargo.pdf": {
+  "expect": "kirmizi"
+ },
+ "kurulum.iso": {
+  "expect": "dikkat"
+ },
+ "logo.svg": {
+  "expect": "dikkat"
+ },
+ "merhaba.txt": {
+  "expect": "bulunamadi"
+ },
+ "ole-makro.doc": {
+  "expect": "kirmizi"
+ },
+ "padded-name.bin": {
+  "displayName": "belge                              .exe",
+  "expect": "dikkat"
+ },
+ "rapor.pdf": {
+  "expect": "kirmizi"
+ },
+ "rtlo-sample.bin": {
+  "displayName": "March 25 \u202excod.scr",
+  "expect": "kirmizi"
+ },
+ "selfi.jpg": {
+  "expect": "dikkat"
+ },
+ "sifreli.zip": {
+  "expect": "dikkat"
+ },
+ "smuggle.html": {
+  "expect": "kirmizi"
+ },
+ "tatil.png": {
+  "expect": "bulunamadi"
+ },
+ "temiz-belge.docx": {
+  "expect": "bulunamadi"
+ },
+ "temiz-rapor.pdf": {
+  "expect": "bulunamadi"
+ },
+ "temiz.zip": {
+  "expect": "bulunamadi"
+ }
+}

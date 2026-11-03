@@ -13,7 +13,13 @@ import 'dart:typed_data';
 import 'verdict.dart';
 
 class ApkManifestInfo {
-  ApkManifestInfo({this.packageName, this.permissions = const [], this.debuggable = false, this.activityCount = 0, this.serviceCount = 0});
+  ApkManifestInfo({
+    this.packageName,
+    this.permissions = const [],
+    this.debuggable = false,
+    this.activityCount = 0,
+    this.serviceCount = 0,
+  });
   final String? packageName;
   final List<String> permissions;
   final bool debuggable;
@@ -22,7 +28,8 @@ class ApkManifestInfo {
 }
 
 int _u16(Uint8List b, int o) => b[o] | (b[o + 1] << 8);
-int _u32(Uint8List b, int o) => b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24);
+int _u32(Uint8List b, int o) =>
+    b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24);
 
 List<String> _readStringPool(Uint8List b, int chunk) {
   final count = _u32(b, chunk + 8);
@@ -54,7 +61,9 @@ List<String> _readStringPool(Uint8List b, int chunk) {
         p += 1;
       }
       final end = p + len > b.length ? b.length : p + len;
-      out.add(utf8.decode(Uint8List.sublistView(b, p, end), allowMalformed: true));
+      out.add(
+        utf8.decode(Uint8List.sublistView(b, p, end), allowMalformed: true),
+      );
     } else {
       var len = _u16(b, off);
       var p = off + 2;
@@ -130,7 +139,13 @@ ApkManifestInfo? parseAxml(Uint8List b) {
     p += size;
   }
   if (pool.isEmpty) return null;
-  return ApkManifestInfo(packageName: pkg, permissions: perms, debuggable: debuggable, activityCount: activities, serviceCount: services);
+  return ApkManifestInfo(
+    packageName: pkg,
+    permissions: perms,
+    debuggable: debuggable,
+    activityCount: activities,
+    serviceCount: services,
+  );
 }
 
 const _risky = {
@@ -147,13 +162,15 @@ const _risky = {
 List<Finding> apkFindings(ApkManifestInfo? info, {String? manifestPath}) {
   final out = <Finding>[];
   if (info == null) {
-    out.add(Finding(
-      id: 'apk.manifest_unreadable',
-      severity: Severity.low,
-      titleTr: 'Android bildirimi okunamadı',
-      reasonTr: 'AndroidManifest.xml beklenen ikili biçimde değil.',
-      evidence: Evidence(entryPath: manifestPath ?? 'AndroidManifest.xml'),
-    ));
+    out.add(
+      Finding(
+        id: 'apk.manifest_unreadable',
+        severity: Severity.low,
+        titleTr: 'Android bildirimi okunamadı',
+        reasonTr: 'AndroidManifest.xml beklenen ikili biçimde değil.',
+        evidence: Evidence(entryPath: manifestPath ?? 'AndroidManifest.xml'),
+      ),
+    );
     return out;
   }
   final hits = info.permissions.where(_risky.contains).toList();
@@ -164,21 +181,32 @@ List<Finding> apkFindings(ApkManifestInfo? info, {String? manifestPath}) {
   final combo = [sms, a11y, install, overlay].where((b) => b).length;
   final short = hits.map((p) => p.split('.').last).join(', ');
   if (combo >= 2) {
-    out.add(Finding(
-      id: 'apk.permission_combo',
-      severity: Severity.high,
-      titleTr: 'Tehlikeli izin birleşimi',
-      reasonTr: 'Uygulama şu izinleri birlikte istiyor: $short. Bu birleşim bankacılık truva atlarında sık görülür.',
-      evidence: Evidence(entryPath: manifestPath ?? 'AndroidManifest.xml', bytesHex: short),
-    ));
+    out.add(
+      Finding(
+        id: 'apk.permission_combo',
+        severity: Severity.high,
+        titleTr: 'Tehlikeli izin birleşimi',
+        reasonTr:
+            'Uygulama şu izinleri birlikte istiyor: $short. Bu birleşim bankacılık truva atlarında sık görülür.',
+        evidence: Evidence(
+          entryPath: manifestPath ?? 'AndroidManifest.xml',
+          bytesHex: short,
+        ),
+      ),
+    );
   } else if (hits.isNotEmpty) {
-    out.add(Finding(
-      id: 'apk.risky_permission',
-      severity: Severity.medium,
-      titleTr: 'Hassas izin isteniyor',
-      reasonTr: 'Uygulama şu izinleri istiyor: $short.',
-      evidence: Evidence(entryPath: manifestPath ?? 'AndroidManifest.xml', bytesHex: short),
-    ));
+    out.add(
+      Finding(
+        id: 'apk.risky_permission',
+        severity: Severity.medium,
+        titleTr: 'Hassas izin isteniyor',
+        reasonTr: 'Uygulama şu izinleri istiyor: $short.',
+        evidence: Evidence(
+          entryPath: manifestPath ?? 'AndroidManifest.xml',
+          bytesHex: short,
+        ),
+      ),
+    );
   }
   return out;
 }
