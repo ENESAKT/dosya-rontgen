@@ -367,6 +367,13 @@ class PermissionScreen extends ConsumerWidget {
     return Page(
       title: '',
       bar: false,
+      footer: Btn(
+        S.permOk,
+        onTap: () async {
+          await Flags.markSeen(ref.read(prefsProvider));
+          if (context.mounted) context.go('/home');
+        },
+      ),
       children: [
         const Gap(28),
         Container(
@@ -441,13 +448,6 @@ class PermissionScreen extends ConsumerWidget {
         ),
         InfoNote(S.permNote),
       ],
-      footer: Btn(
-        S.permOk,
-        onTap: () async {
-          await Flags.markSeen(ref.read(prefsProvider));
-          if (context.mounted) context.go('/home');
-        },
-      ),
     );
   }
 }

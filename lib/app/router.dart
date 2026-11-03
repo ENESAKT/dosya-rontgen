@@ -15,15 +15,18 @@ CustomTransitionPage<void> _fade(GoRouterState s, Widget child) =>
       key: s.pageKey,
       child: child,
       transitionDuration: const Duration(milliseconds: 180),
-      transitionsBuilder: (_, a, __, c) => FadeTransition(opacity: a, child: c),
+      transitionsBuilder: (_, a, _, c) => FadeTransition(opacity: a, child: c),
     );
 
 GoRouter buildRouter(WidgetRef ref) => GoRouter(
   initialLocation: '/splash',
+  // Android hands the opened file's content:// URI to the engine as the first route.
+  redirect: (_, state) =>
+      state.uri.hasScheme || state.uri.host.isNotEmpty ? '/splash' : null,
   routes: [
-    GoRoute(path: '/splash', builder: (_, __) => const SplashScreen()),
-    GoRoute(path: '/onb', builder: (_, __) => const OnboardingScreen()),
-    GoRoute(path: '/izin', builder: (_, __) => const PermissionScreen()),
+    GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
+    GoRoute(path: '/onb', builder: (_, _) => const OnboardingScreen()),
+    GoRoute(path: '/izin', builder: (_, _) => const PermissionScreen()),
     ShellRoute(
       builder: (context, state, child) =>
           TabShell(location: state.uri.path, child: child),
@@ -46,27 +49,24 @@ GoRouter buildRouter(WidgetRef ref) => GoRouter(
         ),
       ],
     ),
-    GoRoute(path: '/paylas', builder: (_, __) => const ShareLandingScreen()),
-    GoRoute(path: '/ornekler', builder: (_, __) => const SamplesScreen()),
-    GoRoute(path: '/tarama', builder: (_, __) => const ScanningScreen()),
-    GoRoute(path: '/sonuc', builder: (_, __) => const ResultScreen()),
-    GoRoute(path: '/bulgular', builder: (_, __) => const FindingsScreen()),
-    GoRoute(path: '/arsiv', builder: (_, __) => const ArchiveScreen()),
-    GoRoute(path: '/parmak-izi', builder: (_, __) => const FingerprintScreen()),
-    GoRoute(path: '/vt-key', builder: (_, __) => const VtKeyScreen()),
-    GoRoute(
-      path: '/vt-cevrimdisi',
-      builder: (_, __) => const VtOfflineScreen(),
-    ),
+    GoRoute(path: '/paylas', builder: (_, _) => const ShareLandingScreen()),
+    GoRoute(path: '/ornekler', builder: (_, _) => const SamplesScreen()),
+    GoRoute(path: '/tarama', builder: (_, _) => const ScanningScreen()),
+    GoRoute(path: '/sonuc', builder: (_, _) => const ResultScreen()),
+    GoRoute(path: '/bulgular', builder: (_, _) => const FindingsScreen()),
+    GoRoute(path: '/arsiv', builder: (_, _) => const ArchiveScreen()),
+    GoRoute(path: '/parmak-izi', builder: (_, _) => const FingerprintScreen()),
+    GoRoute(path: '/vt-key', builder: (_, _) => const VtKeyScreen()),
+    GoRoute(path: '/vt-cevrimdisi', builder: (_, _) => const VtOfflineScreen()),
     GoRoute(
       path: '/hata/:kind',
       builder: (_, s) => ErrorScreen(kind: s.pathParameters['kind']!),
     ),
-    GoRoute(path: '/gizlilik', builder: (_, __) => const PrivacyScreen()),
-    GoRoute(path: '/hakkinda', builder: (_, __) => const AboutScreen()),
-    GoRoute(path: '/veri-sil', builder: (_, __) => const DeleteDataScreen()),
+    GoRoute(path: '/gizlilik', builder: (_, _) => const PrivacyScreen()),
+    GoRoute(path: '/hakkinda', builder: (_, _) => const AboutScreen()),
+    GoRoute(path: '/veri-sil', builder: (_, _) => const DeleteDataScreen()),
   ],
-  errorBuilder: (_, __) => const Scaffold(body: Center(child: Text(S.appName))),
+  errorBuilder: (_, _) => const Scaffold(body: Center(child: Text(S.appName))),
 );
 
 // Tab icons.

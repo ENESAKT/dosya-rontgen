@@ -58,8 +58,9 @@ Widget hexRows(List<String> bytes, {int hi = 0, int start = 0}) {
                 style: mono(12.5, color: C.bone),
               ),
       );
-      if (i < chunk.length - 1)
+      if (i < chunk.length - 1) {
         spans.add(TextSpan(text: ' ', style: mono(12.5)));
+      }
     }
     final ascii = chunk.map((b) {
       final v = int.tryParse(b, radix: 16) ?? 46;
@@ -160,7 +161,6 @@ class ResultScreen extends ConsumerWidget {
           const SectionLabel(S.topReasons),
           for (final f in reasons.take(3)) _reasonRow(context, r, f),
           if (r.entries.isNotEmpty) ...[const Gap(10), _archiveLink(context)],
-          const Disclaimer(text: S.notAv),
         ],
       ),
       VerdictLevel.dikkat => Column(
@@ -169,7 +169,6 @@ class ResultScreen extends ConsumerWidget {
           const SectionLabel(S.whyCaution),
           for (final f in reasons.take(4)) _reasonRow(context, r, f),
           if (r.entries.isNotEmpty) ...[const Gap(10), _archiveLink(context)],
-          const Disclaimer(text: S.notAv),
         ],
       ),
       VerdictLevel.bulunamadi => Column(
@@ -183,7 +182,6 @@ class ResultScreen extends ConsumerWidget {
           ]),
           const InfoNote(S.notLookedClean),
           if (r.entries.isNotEmpty) ...[const Gap(10), _archiveLink(context)],
-          const Disclaimer(text: S.notAv),
         ],
       ),
     };
@@ -196,20 +194,31 @@ class ResultScreen extends ConsumerWidget {
           icon: const Icon(Icons.fingerprint_rounded),
         ),
       ],
-      footer: switch (lvl) {
-        VerdictLevel.kirmizi => Btn(
-          S.allFindings,
-          onTap: () => context.push('/bulgular'),
-        ),
-        VerdictLevel.dikkat => Btn(
-          S.seeEvidence,
-          onTap: () => showEvidence(context, r, reasons.first),
-        ),
-        VerdictLevel.bulunamadi => Btn(
-          S.seeFingerprint,
-          onTap: () => context.push('/parmak-izi'),
-        ),
-      },
+      footer: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            S.notAv,
+            textAlign: TextAlign.center,
+            style: txt(13, color: C.dim),
+          ),
+          const Gap(10),
+          switch (lvl) {
+            VerdictLevel.kirmizi => Btn(
+              S.allFindings,
+              onTap: () => context.push('/bulgular'),
+            ),
+            VerdictLevel.dikkat => Btn(
+              S.seeEvidence,
+              onTap: () => showEvidence(context, r, reasons.first),
+            ),
+            VerdictLevel.bulunamadi => Btn(
+              S.seeFingerprint,
+              onTap: () => context.push('/parmak-izi'),
+            ),
+          },
+        ],
+      ),
       children: [
         Container(
           padding: const EdgeInsets.all(18),
@@ -584,13 +593,14 @@ class FindingsScreen extends ConsumerWidget {
 Widget evidenceLine(Finding f) {
   final e = f.evidence;
   final spans = <InlineSpan>[];
-  if (e.entryPath != null)
+  if (e.entryPath != null) {
     spans.add(
       TextSpan(
         text: '${e.entryPath}  ',
         style: mono(13, color: C.bone),
       ),
     );
+  }
   if (e.offset != null && e.bytesHex != null && _hexRe.hasMatch(e.bytesHex!)) {
     spans.add(
       TextSpan(
@@ -601,7 +611,7 @@ Widget evidenceLine(Finding f) {
     );
     spans.add(hl(e.bytesHex!));
   } else {
-    if (e.offset != null)
+    if (e.offset != null) {
       spans.add(
         TextSpan(
           text:
@@ -609,15 +619,17 @@ Widget evidenceLine(Finding f) {
           style: mono(13, color: C.boneDim),
         ),
       );
+    }
     if (e.bytesHex != null) spans.add(hl(e.bytesHex!));
   }
-  if (spans.isEmpty)
+  if (spans.isEmpty) {
     spans.add(
       TextSpan(
         text: f.id,
         style: mono(13, color: C.bone),
       ),
     );
+  }
   return SelectableText.rich(
     TextSpan(children: spans),
     style: mono(13, color: C.bone, height: 1.5),
@@ -641,30 +653,42 @@ void showEvidence(BuildContext context, ScanResult r, Finding f) {
 
 String _falseAlarm(Finding f) {
   final id = f.id;
-  if (id == 'type.mismatch')
+  if (id == 'type.mismatch') {
     return 'Çok seyrek. Ad ile içerik uyuşmadığında gerçekten dosya adı yanıltıcıdır; ama gönderen yanlışlıkla yanlış ad vermiş olabilir.';
-  if (id.startsWith('name.bidi'))
+  }
+  if (id.startsWith('name.bidi')) {
     return 'Normal bir dosya adında yön kontrol karakteri neredeyse hiç bulunmaz. Arapça ve İbranice adlar yön karakteri kullanabilir; bu yüzden yalnız uzantıyı değiştirenleri işaretleriz.';
-  if (id == 'name.double_ext')
+  }
+  if (id == 'name.double_ext') {
     return '"yedek.tar.gz" gibi çift uzantılar normaldir. Yalnızca belge/resim uzantısının hemen ardından program uzantısı gelirse bayrak çekeriz.';
-  if (id == 'zip.slip')
+  }
+  if (id == 'zip.slip') {
     return 'Seyrek. Bazı eski araçlar "../" içeren yollar yazabilir; yine de açan program buna izin vermemeli.';
-  if (id == 'zip.bomb')
+  }
+  if (id == 'zip.bomb') {
     return 'Sıfırlarla dolu disk görüntüleri gibi gerçek dosyalar da çok iyi sıkışır. Bu yüzden eşik aşıldığında kesin hüküm değil, uyarı veririz.';
-  if (id.startsWith('zip.'))
+  }
+  if (id.startsWith('zip.')) {
     return 'Yazılım paketlerinde (kurulum arşivleri, APK/JAR) program olması normaldir. Bu kural yalnız belge/resim arşivi gibi görünenler için çalışır.';
-  if (id.startsWith('ooxml.template') || id.startsWith('ooxml.external'))
+  }
+  if (id.startsWith('ooxml.template') || id.startsWith('ooxml.external')) {
     return 'Kurumların kendi iç şablon sunucuları olabilir; ama adres bilinmeyen bir siteyse bayrak haklıdır.';
-  if (id.startsWith('ooxml') || id.startsWith('ole2'))
+  }
+  if (id.startsWith('ooxml') || id.startsWith('ole2')) {
     return 'Evet. Şirket içi makrolu Excel dosyaları gibi meşru kullanımlar var; göndereni tanıyorsan ve beklemiyorsan şüphelen.';
-  if (id.startsWith('pdf'))
+  }
+  if (id.startsWith('pdf')) {
     return 'Etkileşimli formlarda JavaScript olabilir. Baktığın belge basit bir bilgi sayfasıysa bu bulgu şüphelidir.';
-  if (id.startsWith('html') || id.startsWith('svg'))
+  }
+  if (id.startsWith('html') || id.startsWith('svg')) {
     return 'Bazı meşru web uygulamaları da Blob ile dosya kaydeder. Üçü birden (büyük base64 + Blob + indirme) görülünce bayrak çekeriz.';
-  if (id.startsWith('iso'))
+  }
+  if (id.startsWith('iso')) {
     return 'Evet, Linux kurulum dosyaları da ISO\'dur. Bu yüzden karar "Kırmızı bayrak" değil, "Dikkat".';
-  if (id.startsWith('apk'))
+  }
+  if (id.startsWith('apk')) {
     return 'Bazı meşru uygulamalar da bu izinleri ister; ama bu izinlerin bir araya gelmesi kötü amaçlı yazılımlarda sık görülür.';
+  }
   return 'Olabilir. Bu bir antivirüs değildir; kural tabanlı bir ön bakıştır. Göndereni tanıyorsan ve dosyayı bekliyorsan ayrıca doğrula.';
 }
 
@@ -889,7 +913,7 @@ class _EvidenceSheet extends StatelessWidget {
           id == 'file.executable' ||
           id.startsWith('zip.')) {
         final en = r.entries.where((x) => x.name == e.entryPath).firstOrNull;
-        if (en != null)
+        if (en != null) {
           blocks.addAll([
             const Gap(10),
             KeyValueCard([
@@ -898,13 +922,15 @@ class _EvidenceSheet extends StatelessWidget {
               ('Sıkıştırılmış', fmtSize(en.compressed)),
             ]),
           ]);
+        }
       }
-      if (id == 'iso.disk_image' && e.offset != null)
+      if (id == 'iso.disk_image' && e.offset != null) {
         blocks.add(
           InfoNote(
             'ISO 9660 imzası "CD001" ofset 0x${e.offset!.toRadixString(16).toUpperCase()} adresinde bulundu.',
           ),
         );
+      }
     }
 
     return Padding(

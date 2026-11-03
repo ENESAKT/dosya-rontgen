@@ -194,7 +194,7 @@ class _ScanningState extends ConsumerState<ScanningScreen>
                         ),
                         AnimatedBuilder(
                           animation: _beam,
-                          builder: (_, __) => Align(
+                          builder: (_, _) => Align(
                             alignment: Alignment(0, -1 + 2 * _beam.value),
                             child: Container(
                               height: 3,

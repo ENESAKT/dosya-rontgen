@@ -498,8 +498,9 @@ TypeMatch detectType(FileSource src) {
 
 /// Text-based types have no magic bytes; they are sniffed and reported as "content sniffed".
 TypeMatch? sniffText(Uint8List head) {
-  if (head.isEmpty)
+  if (head.isEmpty) {
     return const TypeMatch(null, 'empty', 'Boş dosya', TypeFamily.data, 0, '');
+  }
   var nul = 0;
   final n = head.length < 1024 ? head.length : 1024;
   for (var i = 0; i < n; i++) {
@@ -507,13 +508,14 @@ TypeMatch? sniffText(Uint8List head) {
   }
   if (nul > 0) return null;
   var start = 0;
-  if (n >= 3 && head[0] == 0xEF && head[1] == 0xBB && head[2] == 0xBF)
+  if (n >= 3 && head[0] == 0xEF && head[1] == 0xBB && head[2] == 0xBF) {
     start = 3;
+  }
   final s = String.fromCharCodes(head.sublist(start, n))
       .toLowerCase()
       .trimLeft();
   final hex = hexOf(head, 8);
-  if (s.startsWith('#!'))
+  if (s.startsWith('#!')) {
     return TypeMatch(
       null,
       'script',
@@ -522,6 +524,7 @@ TypeMatch? sniffText(Uint8List head) {
       0,
       hex,
     );
+  }
   if (s.startsWith('<svg') || (s.startsWith('<?xml') && s.contains('<svg'))) {
     return TypeMatch(
       null,

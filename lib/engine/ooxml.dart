@@ -87,8 +87,9 @@ OoxmlInfo analyzeOoxml(FileSource src, ZipListing zl) {
     if (macroNames.contains(e.name) ||
         e.isDirectory ||
         e.encrypted ||
-        budget <= 0)
+        budget <= 0) {
       continue;
+    }
     final head = readMemberHead(src, e, cap: 8);
     budget -= head.length;
     if (!_hasOleMagic(head)) continue;

@@ -72,10 +72,11 @@ void main(List<String> args) {
       );
       if (verbose) {
         stdout.writeln('    sha256 ${r.hashes?.sha256}');
-        if (r.apk != null)
+        if (r.apk != null) {
           stdout.writeln(
             '    apk package=${r.apk!.packageName} permissions=${r.apk!.permissions.length}',
           );
+        }
         for (final x in r.findings) {
           stdout.writeln(
             '    ${x.severity.name.padRight(6)} ${x.id}: ${x.titleTr} (${x.evidence})',

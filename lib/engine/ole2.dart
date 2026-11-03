@@ -27,8 +27,12 @@ const _free = 0xFFFFFFFF;
 /// Returns the flattened directory tree, or null if the header is not a valid CFB.
 List<OleEntry>? parseOle2(FileSource src) {
   final h = src.read(0, 512);
-  if (h.length < 512 || h[0] != 0xD0 || h[1] != 0xCF || _u16(h, 0x1C) != 0xFFFE)
+  if (h.length < 512 ||
+      h[0] != 0xD0 ||
+      h[1] != 0xCF ||
+      _u16(h, 0x1C) != 0xFFFE) {
     return null;
+  }
   final shift = _u16(h, 0x1E);
   if (shift != 9 && shift != 12) return null;
   final sectorSize = 1 << shift;

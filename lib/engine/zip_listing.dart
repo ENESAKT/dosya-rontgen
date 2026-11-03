@@ -179,8 +179,9 @@ Uint8List readMemberHead(
   ZipEntry e, {
   int cap = memberHeadCap,
 }) {
-  if (e.encrypted || e.isDirectory || e.uncompressedSize == 0)
+  if (e.encrypted || e.isDirectory || e.uncompressedSize == 0) {
     return Uint8List(0);
+  }
   final lh = src.read(e.localOffset, 30);
   if (lh.length < 30 || _u32(lh, 0) != 0x04034B50) return Uint8List(0);
   final dataStart = e.localOffset + 30 + _u16(lh, 26) + _u16(lh, 28);
@@ -280,18 +281,21 @@ bool _isExecMagic(Uint8List h) {
       h[0] == 0x7F &&
       h[1] == 0x45 &&
       h[2] == 0x4C &&
-      h[3] == 0x46)
+      h[3] == 0x46) {
     return true;
+  }
   if (h.length >= 4 &&
       ((h[0] == 0xFE && h[1] == 0xED && h[2] == 0xFA) ||
-          (h[0] == 0xCF && h[1] == 0xFA && h[2] == 0xED)))
+          (h[0] == 0xCF && h[1] == 0xFA && h[2] == 0xED))) {
     return true;
+  }
   if (h.length >= 4 &&
       h[0] == 0x64 &&
       h[1] == 0x65 &&
       h[2] == 0x78 &&
-      h[3] == 0x0A)
+      h[3] == 0x0A) {
     return true;
+  }
   return false;
 }
 

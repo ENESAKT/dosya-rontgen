@@ -174,10 +174,12 @@ String shortType(String id) => typeShort[id] ?? id.toUpperCase();
 
 String fmtSize(int b) {
   if (b < 1024) return '$b bayt';
-  if (b < 1024 * 1024)
+  if (b < 1024 * 1024) {
     return '${(b / 1024).toStringAsFixed(1).replaceAll('.', ',')} KB';
-  if (b < 1024 * 1024 * 1024)
+  }
+  if (b < 1024 * 1024 * 1024) {
     return '${(b / 1048576).toStringAsFixed(1).replaceAll('.', ',')} MB';
+  }
   return '${(b / 1073741824).toStringAsFixed(1).replaceAll('.', ',')} GB';
 }
 
