@@ -12,7 +12,7 @@ import 'package:dosya_rontgen/engine/analyzer.dart';
 import 'package:dosya_rontgen/engine/source.dart';
 import 'package:dosya_rontgen/engine/verdict.dart';
 
-String _pad(String s, int n) => s.length >= n ? s.substring(0, n - 1) + '…' : s.padRight(n);
+String _pad(String s, int n) => s.length >= n ? '${s.substring(0, n - 1)}…' : s.padRight(n);
 
 void main(List<String> args) {
   final verbose = args.contains('-v');
