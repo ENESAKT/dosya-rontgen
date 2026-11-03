@@ -20,7 +20,7 @@ python3 -m venv ~/.venvs/dosya-rontgen-release
 Needs: `~/.appstoreconnect/private_keys/AuthKey_<ASC_KEY_ID>.p8` (with `ASC_KEY_ID` and `ASC_ISSUER_ID` exported),
 `~/.config/dosya-rontgen/play-publisher.json` (override with `PLAY_SERVICE_ACCOUNT_JSON`),
 `UPLOAD_SHA1` exported (SHA-1 of this app's Android upload key, checked against the built AAB),
-and the Android upload keystore wired through `mobile/android/key.properties` or `ANDROID_KEYSTORE_PATH`.
+and the Android upload keystore wired through `android/key.properties` (symlink to `~/.config/dosya-rontgen/key.properties`) or `ANDROID_KEYSTORE_PATH`.
 Override the interpreter with `RELEASE_PYTHON`.
 
 ## D-54 rule: no upload without the owner's "evet"
@@ -43,8 +43,7 @@ scripts/release/release.sh --platform android                   # Play internal 
 Flags: `--track internal` (only value), `--dry-run`, `--skip-build` (reuse the existing .ipa/.aab, pair with
 `--reuse-version`), `--no-store` (offline build number), `--repo DIR`.
 
-Builds use `--flavor prod --release --obfuscate --split-debug-info=build/symbols/<build>` and
-`--dart-define-from-file=env/test.json` (override with `DART_DEFINE_FILE`, path relative to `mobile/`).
+Builds use `--release --obfuscate --split-debug-info=build/symbols/<build>` and
 
 What a real run does:
 
