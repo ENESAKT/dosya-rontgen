@@ -61,8 +61,8 @@ const samples = <Sample>[
   Sample(
     'kargo-bilgisi.pdf',
     'kargo-bilgisi.pdf',
-    'Adı PDF, içi ZIP paketi',
-    'Ad ile içerik uyuşmuyor',
+    'PDF açılış komutu + JavaScript',
+    'OpenAction',
     'kirmizi',
   ),
   Sample(
@@ -118,11 +118,17 @@ const samples = <Sample>[
   Sample(
     'rapor.pdf',
     'rapor.pdf',
-    'PDF açılış komutu + JavaScript',
-    'OpenAction',
+    'Adı PDF, içi Windows programı',
+    'Ad ile içerik uyuşmuyor',
     'kirmizi',
   ),
-  Sample('kargo.pdf', 'kargo.pdf', 'Gizlenmiş PDF komutları', 'PDF', 'kirmizi'),
+  Sample(
+    'kargo.pdf',
+    'kargo.pdf',
+    'Adı PDF, içi Android uygulaması',
+    'APK',
+    'kirmizi',
+  ),
   Sample(
     'smuggle.html',
     'indir.html',
