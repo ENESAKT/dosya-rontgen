@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "com.enesakt.dosya_rontgen"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 37 // receive_sharing_intent 1.9.0 requires SDK 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
