@@ -1,0 +1,26 @@
+{
+ "title": "DosyaRöntgen",
+ "summary": "Zararlı dosyaları açılmadan önce tespit eden çevrimdışı mobil uygulama: dosyanın adına değil baytlarına bakar, bulgularını kanıtıyla gösterir. 43 ekran.",
+ "about": "DosyaRöntgen, Siber Güvenliğe Giriş dersi için tasarlanan bir telefon uygulamasıdır. Kullanıcı bir dosyayı seçer ya da WhatsApp, Gmail gibi uygulamalardan Paylaş menüsüyle gönderir. Uygulama dosyayı açmaz ve hiçbir yere yüklemez; yalnızca ilk baytlarına ve paket içeriğine bakarak dosyanın gerçekte ne olduğunu söyler. Adı PDF olup içi Android uygulaması çıkan bir dosya, çift uzantı, ters yazı hilesi, dışarı taşan arşiv yolları, makrolar, PDF açılış komutları ve tehlikeli uygulama izinleri gibi işaretler aranır. Sonuç üç seviyedir: kırmızı bayrak var, dikkat, kırmızı bayrak bulunamadı; uygulama hiçbir zaman güvenli demez. Her bulgunun yanında sade bir neden ve bayt adresi gibi kanıt yer alır. Parmak izi (SHA-256) tarayıcıda VirusTotal'da açılabilir. Ders sunumu için zararsız örnek dosyalar, öğretici bir Nasıl çalışır ekranı ve küçük, tek seferlik bir Pro/destek satın alması vardır; temel kontroller hep ücretsizdir.",
+ "group": "ideas-enes",
+ "code": "E115",
+ "color": "#E8A53A",
+ "entry": "index.html",
+ "added": "2026-11-03",
+ "updated": "2026-11-03",
+ "source": "tasarim-sitesi",
+ "pages": [
+  {
+   "title": "Tasarım merkezi",
+   "path": "index.html"
+  },
+  {
+   "title": "Tüm ekranlar (açılıştan başlar)",
+   "path": "ekran.html"
+  },
+  {
+   "title": "Sonuç ekranı",
+   "path": "ekran.html#sonuc"
+  }
+ ]
+}
