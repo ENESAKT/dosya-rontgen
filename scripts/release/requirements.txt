@@ -1,0 +1,13 @@
+# Python deps for the release venv (~/.venvs/dosya-rontgen-release), used by
+# scripts/release/*.py. release.sh checks that the venv exists; it does not
+# provision it. Install once with:
+#   python3 -m venv ~/.venvs/dosya-rontgen-release
+#   ~/.venvs/dosya-rontgen-release/bin/pip install -r scripts/release/requirements.txt
+#
+# asc.py (App Store Connect, JWT-signed REST calls):
+pyjwt[crypto]
+requests
+#
+# play.py (Google Play Developer API v3):
+google-api-python-client
+google-auth
