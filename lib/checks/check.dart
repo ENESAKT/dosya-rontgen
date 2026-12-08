@@ -169,10 +169,10 @@ CheckResult fromFindings(
     titleTr: c.titleTr,
     group: c.group,
     status: high ? CheckStatus.caught : CheckStatus.warning,
-    shortTr: findings.first.titleTr,
+    shortTr: worstOf(findings).titleTr,
     findings: findings,
     foundTr: foundTr,
-    becauseTr: findings.first.reasonTr,
+    becauseTr: worstOf(findings).reasonTr,
     adviceTr: adviceTr,
   );
 }
@@ -190,3 +190,7 @@ String cleanExtension(String name) {
 final invisibleNameChars = RegExp(
   r'[\u202A-\u202E\u2066-\u2069\u200B-\u200F\uFEFF]',
 );
+
+/// The most serious finding (high before medium before low), shown first on the screen.
+Finding worstOf(List<Finding> findings) =>
+    findings.reduce((a, b) => b.severity.index > a.severity.index ? b : a);

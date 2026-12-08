@@ -26,6 +26,8 @@ class ResultView extends ConsumerWidget {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
             children: [
+              _DoneFileCard(report: report),
+              const Gap(12),
               _SummaryCard(report: report),
               const Gap(14),
               for (final g in CheckGroup.values)
@@ -105,107 +107,157 @@ class _SummaryCard extends StatelessWidget {
         ? '${sha.substring(0, 8)}…${sha.substring(sha.length - 4)}'
         : sha;
 
+    // One card: a coloured band with one plain sentence, then the details.
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 14, 14, 14),
+      clipBehavior: Clip.antiAlias,
       decoration: BoxDecoration(
-        color: look.bg,
-        borderRadius: BorderRadius.circular(16),
-        border: Border(
-          left: BorderSide(color: look.fg, width: 6),
-          top: BorderSide(color: look.line),
-          right: BorderSide(color: look.line),
-          bottom: BorderSide(color: look.line),
-        ),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: look.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            report.displayName.replaceAll(
-              RegExp(r'[\u202A-\u202E\u2066-\u2069]'),
-              '',
-            ),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: mono(12, color: C.dim, weight: FontWeight.w600),
-          ),
-          const Gap(6),
-          Text(
-            headline,
-            style: txt(
-              18,
-              color: look.fg,
-              weight: FontWeight.w800,
-              height: 1.25,
-            ),
-          ),
-          const Gap(3),
-          Text(
-            sub,
-            style: mono(12, color: look.fg, weight: FontWeight.w600),
-          ),
-          const Gap(12),
-          Row(
-            children: [
-              _CountBox('Takıldı', caught, C.red),
-              const SizedBox(width: 6),
-              _CountBox('Dikkat', warn, C.amber),
-              const SizedBox(width: 6),
-              _CountBox('Geçti', _count(CheckStatus.passed), P.green),
-              const SizedBox(width: 6),
-              _CountBox('Gerekmedi', _count(CheckStatus.notNeeded), C.calm),
-            ],
-          ),
-          const Gap(12),
-          Text('Neden?', style: txt(13, weight: FontWeight.w700)),
-          const Gap(4),
-          for (final w in why)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 3),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('•  ', style: txt(13.5, height: 1.45)),
-                  Expanded(child: Text(w, style: txt(13.5, height: 1.45))),
-                ],
-              ),
-            ),
-          const Gap(8),
-          Text.rich(
-            TextSpan(
+          Container(
+            color: look.fg,
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            child: Row(
               children: [
-                TextSpan(
-                  text: 'Ne yapmalı: ',
-                  style: txt(
-                    13.5,
-                    weight: FontWeight.w700,
-                    color: look.fg,
-                    height: 1.45,
+                Container(
+                  width: 34,
+                  height: 34,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.22),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(statusIcon(tone), size: 20, color: Colors.white),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        headline,
+                        style: txt(
+                          19,
+                          color: Colors.white,
+                          weight: FontWeight.w800,
+                          height: 1.2,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        sub,
+                        style: txt(
+                          12.5,
+                          color: Colors.white,
+                          weight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                TextSpan(text: advice, style: txt(13.5, height: 1.45)),
               ],
             ),
           ),
-          const Gap(10),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.7),
-              borderRadius: BorderRadius.circular(10),
-            ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Lab('Parmak izi'),
-                const SizedBox(height: 2),
                 Row(
                   children: [
-                    Text(print, style: mono(13, weight: FontWeight.w600)),
-                    const SizedBox(width: 8),
-                    Text('dosyanın kimliği', style: txt(11, color: C.dim)),
+                    _CountBox('Takıldı', caught, CheckStatus.caught),
+                    const SizedBox(width: 6),
+                    _CountBox('Dikkat', warn, CheckStatus.warning),
+                    const SizedBox(width: 6),
+                    _CountBox(
+                      'Geçti',
+                      _count(CheckStatus.passed),
+                      CheckStatus.passed,
+                    ),
+                    const SizedBox(width: 6),
+                    _CountBox(
+                      'Gerekmedi',
+                      _count(CheckStatus.notNeeded),
+                      CheckStatus.notNeeded,
+                    ),
                   ],
+                ),
+                const Gap(12),
+                const Lab('Neden?'),
+                const Gap(4),
+                for (final w in why)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 3),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('•  ', style: txt(14, height: 1.45)),
+                        Expanded(child: Text(w, style: txt(14, height: 1.45))),
+                      ],
+                    ),
+                  ),
+                const Gap(8),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 9,
+                  ),
+                  decoration: BoxDecoration(
+                    color: stuck == 0 ? C.soft : look.bg,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: 'Ne yapmalı: ',
+                          style: txt(
+                            14,
+                            weight: FontWeight.w700,
+                            color: look.fg,
+                            height: 1.45,
+                          ),
+                        ),
+                        TextSpan(
+                          text: advice,
+                          style: txt(14, weight: FontWeight.w600, height: 1.45),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const Gap(10),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: C.soft,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Lab('Parmak izi · SHA-256'),
+                      const SizedBox(height: 2),
+                      Row(
+                        children: [
+                          Text(print, style: mono(13, weight: FontWeight.w700)),
+                          const Spacer(),
+                          Text(
+                            'dosyanın kimliği',
+                            style: txt(11, color: C.dim),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -233,36 +285,39 @@ class _SummaryCard extends StatelessWidget {
 }
 
 class _CountBox extends StatelessWidget {
-  const _CountBox(this.label, this.count, this.color);
+  const _CountBox(this.label, this.count, this.status);
   final String label;
   final int count;
-  final Color color;
+  final CheckStatus status;
 
   @override
   Widget build(BuildContext context) {
+    final look = statusLook(status);
     final zero = count == 0;
-    final c = zero ? C.dim : color;
+    // Caught and warning boxes are solid so they stand out; the others are soft.
+    final solid =
+        !zero &&
+        (status == CheckStatus.caught || status == CheckStatus.warning);
+    final bg = zero ? C.soft : (solid ? look.fg : look.bg);
+    final fg = zero ? C.dim : (solid ? Colors.white : look.fg);
     return Expanded(
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
-          color: zero ? C.soft : Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: zero ? C.line : color.withValues(alpha: 0.4),
-          ),
+          color: bg,
+          borderRadius: BorderRadius.circular(12),
         ),
         child: Column(
           children: [
             Text(
               '$count',
-              style: txt(20, color: c, weight: FontWeight.w800, height: 1.1),
+              style: txt(21, color: fg, weight: FontWeight.w800, height: 1.1),
             ),
             const SizedBox(height: 2),
             Text(
               label,
               maxLines: 1,
-              style: txt(10.5, color: c, weight: FontWeight.w600),
+              style: txt(11, color: fg, weight: FontWeight.w700),
             ),
           ],
         ),
@@ -412,6 +467,63 @@ class _ResultRow extends StatelessWidget {
                       ),
                     ),
                   ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// The file card at the top of the result: name, size and what it really is.
+class _DoneFileCard extends StatelessWidget {
+  const _DoneFileCard({required this.report});
+  final ScanReport report;
+
+  @override
+  Widget build(BuildContext context) {
+    final kb = (report.size / 1024).ceil();
+    final size = kb >= 1024 ? '${(kb / 1024).toStringAsFixed(1)} MB' : '$kb KB';
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 12, 14, 12),
+      decoration: BoxDecoration(
+        color: C.film,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 50,
+            decoration: BoxDecoration(
+              color: C.film2,
+              borderRadius: BorderRadius.circular(9),
+            ),
+            child: const Icon(
+              Icons.description_outlined,
+              size: 22,
+              color: C.bone,
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  report.displayName.replaceAll(invisibleNameChars, ''),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: mono(15, color: Colors.white, weight: FontWeight.w600),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  '$size · içi: ${report.realTypeLabelTr}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: txt(12, color: C.boneDim),
+                ),
               ],
             ),
           ),
