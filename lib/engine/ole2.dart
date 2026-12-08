@@ -6,8 +6,8 @@ library;
 import 'dart:typed_data';
 
 import 'source.dart';
-import 'verdict.dart';
 
+/// Reader only: checks 8 and 9 (lib/checks/) use it.
 class OleEntry {
   OleEntry(this.path, this.type, this.size);
   final String path;
@@ -115,75 +115,5 @@ List<OleEntry>? parseOle2(FileSource src) {
   // Root entry is index 0; its child tree holds everything else.
   seen.add(0);
   walk(_u32(dir, 76), '');
-  return out;
-}
-
-/// Checks 8 and 9 for old Office files: macro storage and embedded objects.
-List<Finding> checkOle2(List<OleEntry>? entries) {
-  final out = <Finding>[];
-  if (entries == null) return out;
-  String lower(String s) => s.toLowerCase();
-  final paths = entries.map((e) => lower(e.path)).toSet();
-
-  String? vbaRoot;
-  for (final e in entries) {
-    if (e.type == 1 && lower(e.path.split('/').last) == 'vba') {
-      final base = lower(e.path);
-      if (paths.contains('$base/dir') && paths.contains('$base/_vba_project')) {
-        vbaRoot = e.path;
-        break;
-      }
-    }
-  }
-  if (vbaRoot != null) {
-    out.add(
-      Finding(
-        id: 'ole2.vba',
-        severity: Severity.high,
-        titleTr: 'Belgede makro (VBA) var',
-        reasonTr:
-            'Eski biçimli Office dosyasında "$vbaRoot" makro deposu bulundu. Makrolar bilgisayarda program çalıştırabilir.',
-        evidence: Evidence(entryPath: vbaRoot),
-      ),
-    );
-  } else if (paths.any(
-    (p) => p == 'macros' || p == '_vba_project_cur' || p.startsWith('macros/'),
-  )) {
-    final hit = entries.firstWhere(
-      (e) =>
-          lower(e.path) == 'macros' ||
-          lower(e.path) == '_vba_project_cur' ||
-          lower(e.path).startsWith('macros/'),
-    );
-    out.add(
-      Finding(
-        id: 'ole2.macro_storage',
-        severity: Severity.high,
-        titleTr: 'Makro deposu bulundu',
-        reasonTr:
-            '"${hit.path}" eski Office belgelerinde makro tutan bir depodur.',
-        evidence: Evidence(entryPath: hit.path),
-      ),
-    );
-  }
-  final objPool = entries
-      .where(
-        (e) =>
-            lower(e.path).startsWith('objectpool') ||
-            lower(e.path).contains('ole10native'),
-      )
-      .toList();
-  if (objPool.isNotEmpty) {
-    out.add(
-      Finding(
-        id: 'ole2.embedded_object',
-        severity: Severity.medium,
-        titleTr: 'Gömülü nesne var',
-        reasonTr:
-            'Belgeye başka bir dosya ya da nesne gömülmüş ("${objPool.first.path}"); içinde program olabilir.',
-        evidence: Evidence(entryPath: objPool.first.path),
-      ),
-    );
-  }
   return out;
 }

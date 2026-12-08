@@ -10,7 +10,7 @@ library;
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'verdict.dart';
+// Reader only. Check 7 that uses it lives in lib/checks/.
 
 class ApkManifestInfo {
   ApkManifestInfo({this.packageName, this.permissions = const []});
@@ -122,71 +122,4 @@ ApkManifestInfo? parseAxml(Uint8List b) {
   }
   if (pool.isEmpty) return null;
   return ApkManifestInfo(packageName: pkg, permissions: perms);
-}
-
-const _risky = {
-  'android.permission.SEND_SMS',
-  'android.permission.READ_SMS',
-  'android.permission.RECEIVE_SMS',
-  'android.permission.BIND_ACCESSIBILITY_SERVICE',
-  'android.permission.REQUEST_INSTALL_PACKAGES',
-  'android.permission.SYSTEM_ALERT_WINDOW',
-  'android.permission.BIND_DEVICE_ADMIN',
-  'android.permission.READ_CALL_LOG',
-};
-
-/// Check 5: APK permissions. Several dangerous ones together are `high`, one is `medium`.
-List<Finding> checkApkPermissions(
-  ApkManifestInfo? info, {
-  String? manifestPath,
-}) {
-  final out = <Finding>[];
-  if (info == null) {
-    out.add(
-      Finding(
-        id: 'apk.manifest_unreadable',
-        severity: Severity.low,
-        titleTr: 'Android bildirimi okunamadı',
-        reasonTr: 'AndroidManifest.xml beklenen ikili biçimde değil.',
-        evidence: Evidence(entryPath: manifestPath ?? 'AndroidManifest.xml'),
-      ),
-    );
-    return out;
-  }
-  final hits = info.permissions.where(_risky.contains).toList();
-  final sms = hits.any((p) => p.contains('SMS'));
-  final a11y = hits.contains('android.permission.BIND_ACCESSIBILITY_SERVICE');
-  final install = hits.contains('android.permission.REQUEST_INSTALL_PACKAGES');
-  final overlay = hits.contains('android.permission.SYSTEM_ALERT_WINDOW');
-  final combo = [sms, a11y, install, overlay].where((b) => b).length;
-  final short = hits.map((p) => p.split('.').last).join(', ');
-  if (combo >= 2) {
-    out.add(
-      Finding(
-        id: 'apk.permission_combo',
-        severity: Severity.high,
-        titleTr: 'Tehlikeli izin birleşimi',
-        reasonTr:
-            'Uygulama şu izinleri birlikte istiyor: $short. Bu birleşim bankacılık truva atlarında sık görülür.',
-        evidence: Evidence(
-          entryPath: manifestPath ?? 'AndroidManifest.xml',
-          bytesHex: short,
-        ),
-      ),
-    );
-  } else if (hits.isNotEmpty) {
-    out.add(
-      Finding(
-        id: 'apk.risky_permission',
-        severity: Severity.medium,
-        titleTr: 'Hassas izin isteniyor',
-        reasonTr: 'Uygulama şu izinleri istiyor: $short.',
-        evidence: Evidence(
-          entryPath: manifestPath ?? 'AndroidManifest.xml',
-          bytesHex: short,
-        ),
-      ),
-    );
-  }
-  return out;
 }
