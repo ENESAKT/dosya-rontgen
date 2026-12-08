@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DosyaRöntgen - tek ekran C (adım kartı + ilerleme şeridi)</title>
+<style>
+:root{--paper:#F3F1EC;--card:#fff;--ink:#15222C;--dim:#5C6973;--line:#DEDAD1;--soft:#ECE9E2;
+--film:#0F1C26;--film2:#1A2C3A;--bone:#CFE6EC;--bone-dim:#8FA9B3;--scan:#E8A53A;--film-line:#2D4454;
+--red:#B3301E;--red-bg:#F8E5E0;--amber:#A8700A;--amber-bg:#FAEFD3;--calm:#2B6A7F;--calm-bg:#DFEDF1;
+--green:#2F7A4B;--green-bg:#E1F0E6;--na:#B9CCC3;
+--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+body{font:15px/1.4 var(--sans);color:var(--ink);background:#d9d6cf;-webkit-font-smoothing:antialiased;display:flex;justify-content:center;align-items:flex-start;gap:28px;padding:24px}
+.dev{width:170px;font:12px/1.4 var(--mono);color:var(--dim);padding-top:8px}
+.dev b{display:block;margin-bottom:8px;letter-spacing:.9px;text-transform:uppercase}
+.dev label{display:block;margin:4px 0;color:var(--ink)}
+.dev button{margin-top:10px;font-size:12px;padding:6px 10px;border:1px solid var(--dim);background:#fff;border-radius:8px}
+.screen{width:390px;height:844px;background:var(--paper);position:relative;overflow:hidden;display:flex;flex-direction:column;border-radius:44px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:48px 20px 0}
+.lab{white-space:nowrap;font:600 11px/1 var(--mono);letter-spacing:.9px;text-transform:uppercase;color:var(--dim)}
+.top{display:flex;align-items:center;justify-content:space-between;height:28px;margin-bottom:12px;flex:none}
+.brand{font-weight:750;font-size:17px;letter-spacing:-.2px}
+.off{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:650;background:var(--calm-bg);color:var(--calm)}
+/* file header */
+.file{background:var(--film);border-radius:16px;display:flex;align-items:center;gap:14px;padding:12px 14px;color:var(--bone);flex:none;height:80px;transition:opacity .3s}
+.file.hide{display:none}
+.thumb{width:44px;height:56px;border-radius:8px;background:var(--film2);border:1px solid var(--film-line);position:relative;overflow:hidden;flex:none}
+.thumb svg{position:absolute;inset:0;margin:auto}
+.scanline{position:absolute;left:0;right:0;height:2px;background:var(--scan);box-shadow:0 0 8px 1px rgba(232,165,58,.7);animation:sweep 1.2s ease-in-out infinite alternate;display:none}
+.scan .scanline{display:block}
+.frozen .scanline{animation:none;top:55%}
+@keyframes sweep{from{top:4px}to{top:calc(100% - 6px)}}
+.file .nm{font:600 15px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file .sub{font-size:12px;color:var(--bone-dim);margin-top:3px}
+.meta{min-width:0}
+/* stage */
+.stage{flex:1;min-height:0;position:relative;margin:12px 0}
+.card{position:absolute;inset:0;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 22px 20px;display:flex;flex-direction:column;overflow:hidden}
+.card.in{animation:inr .34s cubic-bezier(.2,.7,.2,1) both}
+.card.out{animation:outl .34s cubic-bezier(.2,.7,.2,1) both}
+.card.back.in{animation-name:inl}.card.back.out{animation-name:outr}
+.frozen .card{animation:none!important}
+@keyframes inr{from{transform:translateX(56px);opacity:0}to{transform:none;opacity:1}}
+@keyframes outl{from{transform:none;opacity:1}to{transform:translateX(-56px);opacity:0}}
+@keyframes inl{from{transform:translateX(-56px);opacity:0}to{transform:none;opacity:1}}
+@keyframes outr{from{transform:none;opacity:1}to{transform:translateX(56px);opacity:0}}
+.step-no{font:700 54px/1 var(--mono);letter-spacing:-2px}
+.step-no small{font-size:26px;color:var(--dim);letter-spacing:-1px;font-weight:600}
+.card h2{font-size:23px;line-height:1.2;letter-spacing:-.4px;font-weight:750;margin:16px 0 8px}
+.card .what{color:var(--dim);font-size:15px;line-height:1.5}
+.res{margin-top:auto;border-radius:14px;padding:14px;display:flex;gap:12px;align-items:flex-start;min-height:74px;background:var(--soft)}
+.res .ic{flex:none;width:28px;height:28px;display:flex;align-items:center;justify-content:center}
+.res .t{font-weight:750;font-size:16px;line-height:28px}
+.res .r{font-size:13.5px;line-height:1.4;margin-top:1px}
+.res.run{color:var(--dim)}
+.res.ok{background:var(--green-bg);color:var(--green)}
+.res.ok .r{color:#25603c}
+.res.bad{background:var(--red-bg);color:var(--red)}
+.res.bad .r{color:#8e2615}
+.res.na{background:var(--calm-bg);color:var(--calm)}
+.res.na .r{color:#235668}
+.spin{width:22px;height:22px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--scan);animation:rot .8s linear infinite}
+.frozen .spin{animation:none}
+@keyframes rot{to{transform:rotate(360deg)}}
+.back-link{align-self:flex-start;margin-bottom:12px;border:0;background:var(--soft);height:30px;padding:0 12px;border-radius:99px;font-size:12.5px;font-weight:650}
+/* idle */
+.idle{align-items:flex-start;justify-content:center}
+.film-ico{width:96px;height:116px;background:var(--film);border-radius:16px;display:flex;align-items:center;justify-content:center;margin-bottom:22px}
+.idle h1{font-size:30px;line-height:1.15;letter-spacing:-.6px;font-weight:750;margin-bottom:10px}
+.idle p{color:var(--dim);font-size:15px;line-height:1.5}
+.facts{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:650;background:var(--soft)}
+/* report */
+.sev{align-self:flex-start;height:28px;padding:0 12px;border-radius:99px;font-size:13px;font-weight:750;display:inline-flex;align-items:center;gap:7px}
+.sev.red{background:var(--red-bg);color:var(--red)}.sev.green{background:var(--green-bg);color:var(--green)}
+.report h2{font-size:21px;margin:14px 0 8px}
+.report p{font-size:14.5px;line-height:1.45;color:#2a3944}
+.flags{margin-top:14px}
+.flags .lab{display:block;margin-bottom:8px}
+.flags div.row{display:flex;gap:8px;flex-wrap:wrap}
+.fchip{border:0;display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:99px;background:var(--red-bg);color:var(--red);font-size:13px;font-weight:700}
+.fp{margin-top:auto;padding-top:14px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.fp b{font:700 14px var(--mono)}
+/* rail */
+.rail-wrap{flex:none}
+.rail{display:flex;gap:4px}
+.seg{flex:1;height:30px;border:0;background:none;padding:0;display:flex;align-items:center;position:relative}
+.seg i{display:block;width:100%;height:6px;border-radius:3px;background:var(--line);transition:background .25s,height .2s}
+.seg.run i{background:linear-gradient(90deg,var(--scan) 50%,var(--line) 50%);background-size:200% 100%;animation:fill .9s linear forwards}
+.frozen .seg.run i{animation:none;background:linear-gradient(90deg,var(--scan) 50%,var(--line) 50%)}
+@keyframes fill{from{background-position:100% 0}to{background-position:0 0}}
+.seg.ok i{background:var(--green)}.seg.bad i{background:var(--red)}.seg.na i{background:var(--na)}
+.seg.sel i{height:12px;border-radius:4px;box-shadow:0 0 0 2px var(--paper),0 0 0 3.5px var(--ink)}
+.seg:disabled{cursor:default}
+.rail-cap{align-items:center;display:flex;justify-content:space-between;margin-top:2px}
+.legend{display:flex;gap:10px;font-size:11px;white-space:nowrap;color:var(--dim)}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.legend u{width:8px;height:8px;border-radius:2px;display:inline-block}
+.foot{flex:none;padding:12px 0 30px}
+.btn{height:54px;border-radius:16px;border:0;font:700 16px var(--sans);display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
+.btn.accent{background:var(--scan);color:#1B1304}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.note{font-size:12px;color:var(--dim);text-align:center;margin-top:10px}
+</style></head><body>
+<div class="dev"><b>Geliştirici</b>
+<label><input type="radio" name="f" value="risky" checked> Riskli dosya</label>
+<label><input type="radio" name="f" value="clean"> Temiz dosya</label>
+<button id="reset">Başa dön</button></div>
+<div class="screen" id="screen">
+ <div class="top"><span class="brand">DosyaRöntgen</span><span class="off">Cihazda çalışır</span></div>
+ <div class="file hide" id="file">
+  <div class="thumb"><svg width="26" height="32" viewBox="0 0 26 32" fill="none" stroke="#CFE6EC" stroke-width="1.6" stroke-linejoin="round"><path d="M3 2h13l7 7v21H3z"/><path d="M16 2v7h7"/><path d="M8 17h10M8 22h10" stroke-linecap="round"/></svg><div class="scanline"></div></div>
+  <div class="meta"><div class="nm" id="fname">01-rapor.pdf</div><div class="sub" id="fsub">184 KB</div></div>
+ </div>
+ <div class="stage" id="stage"></div>
+ <div class="rail-wrap"><div class="rail" id="rail"></div>
+  <div class="rail-cap"><span class="lab" id="railLab">12 kontrol</span><div class="legend"><span><u style="background:var(--green)"></u>Sorun yok</span><span><u style="background:var(--red)"></u>Takıldı</span></div></div></div>
+ <div class="foot"><button class="btn accent" id="main">Dosya seç</button><div class="note" id="note">Dosya telefondan çıkmaz. Hiçbir şey yüklenmez.</div></div>
+</div>
+<script>
+// One list of 12 checks drives everything. Per-file results: 'ok' | 'bad' | 'na'.
+const CHECKS=[
+ {n:'Uzantı içerikle uyuşuyor mu',what:'Dosya adındaki uzantı ile dosyanın gerçek içeriğini karşılaştırır.',ok:'Ad ile içerik uyuşuyor.'},
+ {n:'Çift uzantı var mı',what:'"rapor.pdf.exe" gibi, ikinci uzantıyla gizlenen adlara bakar.',ok:'Çift uzantı yok.'},
+ {n:'Görünmez ad karakterleri',what:'Adın içine saklanmış, gözle görülmeyen karakterleri arar.',ok:'Adda görünmez karakter yok.'},
+ {n:'ZIP / APK / Office ayrımı',what:'Bu üçü aynı kapta durur; dosyanın hangisi olduğunu içine bakarak ayırır.',ok:'Dosya türü adıyla aynı.'},
+ {n:'APK izinleri',what:'Android uygulaması ise, telefonda hangi izinleri isteyeceğine bakar.',ok:'İstenen izinler olağan.'},
+ {n:'ZIP bombası belirtisi',what:'Küçük görünüp açılınca devasa büyüyen paketleri arar.',ok:'Boyut oranları olağan.'},
+ {n:'Zip Slip (tehlikeli yol)',what:'Paketteki dosya yollarının klasör dışına taşmaya çalışıp çalışmadığına bakar.',ok:'Yollar paket içinde kalıyor.'},
+ {n:'Office makroları',what:'Word ve Excel içinde kendiliğinden çalışan komutlar var mı diye bakar.',ok:'Makro bulunmadı.'},
+ {n:'Office dış bağlantıları ve nesneleri',what:'Belgenin dışarıdan çektiği adresleri ve gömülü nesneleri arar.',ok:'Dış bağlantı bulunmadı.'},
+ {n:'PDF\'de JavaScript ve eylemler',what:'PDF açılınca kendiliğinden çalışacak kod ya da eylem var mı diye bakar.',ok:'Kendiliğinden çalışan kod yok.'},
+ {n:'HTML / SVG etkin içerik',what:'Web sayfası ve resimlerin içindeki betikleri ve gizli yönlendirmeleri arar.',ok:'Etkin içerik bulunmadı.'},
+ {n:'SHA-256 parmak izi',what:'Dosyanın içeriğinden kısa bir kimlik çıkarır; aynı dosya, aynı parmak izi.',ok:'Parmak izi hesaplandı.'}
+];
+const FILES={
+ risky:{name:'01-rapor.pdf',size:'184 KB',fp:'9f3a…c41e',
+  res:['bad','ok','ok','bad','ok','ok','ok','na','na','na','na','ok'],
+  why:{0:'Dosya adı PDF diyor ama içi çalıştırılabilir program',3:'Adı PDF ama içi bir Android paketi (APK)'}},
+ clean:{name:'ders-notlari.pdf',size:'1,2 MB',fp:'b27d…07a9',
+  res:['ok','ok','ok','na','na','na','na','na','na','ok','na','ok'],why:{}}
+};
+const SHORT=['Uzantı','Çift uzantı','Ad karakterleri','ZIP / APK','APK izinleri','ZIP bombası','Zip Slip','Makrolar','Dış bağlantı','PDF kodu','HTML / SVG','Parmak izi'];
+const NA='Bu dosya türü için gerekmiyor';
+const $=id=>document.getElementById(id);
+const S={mode:'idle',cur:0,done:[],view:null,file:'risky',timer:null};
+const qs=new URLSearchParams(location.search);
+const FROZEN=qs.has('s');
+if(FROZEN)document.body.classList.add('frozen');
+const ICON={
+ ok:'<svg width="28" height="28" viewBox="0 0 28 28"><circle cx="14" cy="14" r="13" fill="#2F7A4B"/><path d="M8 14.5l4 4 8-9" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ bad:'<svg width="28" height="28" viewBox="0 0 28 28"><circle cx="14" cy="14" r="13" fill="#B3301E"/><path d="M14 7.5v8.5" stroke="#fff" stroke-width="2.8" stroke-linecap="round"/><circle cx="14" cy="20.5" r="1.7" fill="#fff"/></svg>',
+ na:'<svg width="28" height="28" viewBox="0 0 28 28"><circle cx="14" cy="14" r="12" fill="none" stroke="#2B6A7F" stroke-width="2"/><path d="M9 14h10" stroke="#2B6A7F" stroke-width="2.4" stroke-linecap="round"/></svg>',
+ run:'<div class="spin"></div>'};
+const F=()=>FILES[S.file];
+function resultBlock(i,finished){
+ if(!finished)return `<div class="res run"><div class="ic">${ICON.run}</div><div><div class="t">Bakılıyor…</div></div></div>`;
+ const k=F().res[i];
+ if(k==='ok')return `<div class="res ok"><div class="ic">${ICON.ok}</div><div><div class="t">Sorun yok</div><div class="r">${CHECKS[i].ok}</div></div></div>`;
+ if(k==='bad')return `<div class="res bad"><div class="ic">${ICON.bad}</div><div><div class="t">Takıldı</div><div class="r">${F().why[i]}</div></div></div>`;
+ return `<div class="res na"><div class="ic">${ICON.na}</div><div><div class="t">${NA}</div></div></div>`;
+}
+function stepCard(i,finished,opts={}){
+ return `${opts.back?'<button class="back-link" data-act="report">&larr; Rapora dön</button>':''}
+ <div class="step-no">${i+1}<small>/12</small></div><h2>${CHECKS[i].n}</h2><div class="what">${CHECKS[i].what}</div>${resultBlock(i,finished)}`;
+}
+function idleCard(){return `<div class="film-ico"><svg width="46" height="58" viewBox="0 0 26 32" fill="none" stroke="#CFE6EC" stroke-width="1.4" stroke-linejoin="round"><path d="M3 2h13l7 7v21H3z"/><path d="M16 2v7h7"/><path d="M8 17h10M8 22h10" stroke-linecap="round"/></svg></div>
+ <h1>Dosyayı açmadan<br>içine bak</h1><p>Bir dosya seç; 12 kontrolü sırayla, tek tek göstereyim. Her adımda neye baktığımı ve ne bulduğumu okursun.</p>
+ <div class="facts"><span class="chip">İnternet gerekmez</span><span class="chip">Yükleme yok</span></div>`;}
+function reportCard(){
+ const f=F(),bad=f.res.map((r,i)=>r==='bad'?i:-1).filter(i=>i>=0),na=f.res.filter(r=>r==='na').length,applied=12-na;
+ let h;
+ if(bad.length){
+  h=`<span class="sev red">${ICON.bad.replace('width="28" height="28"','width="16" height="16"')}Yüksek risk</span><h2>Bu dosya göründüğü gibi değil</h2>
+  <p>${f.name} adıyla bir PDF belgesi gibi duruyor, ama içi telefona kurulabilen bir uygulama paketi. 12 kontrolün ${bad.length}'inde takıldı. Açma ya da kurma; göndereni ara ve gerçekten onun yolladığını doğrula.</p>
+  <div class="flags"><span class="lab">Takılan adımlar</span><div class="row">${bad.map(i=>`<button class="fchip" data-act="jump" data-i="${i}">${i+1} &middot; ${SHORT[i]}</button>`).join('')}</div></div>`;
+ }else{
+  h=`<span class="sev green">${ICON.ok.replace('width="28" height="28"','width="16" height="16"')}Kırmızı bayrak yok</span><h2>Bu kontrollerde sorun bulunmadı</h2>
+  <p>${f.name} gerçekten bir PDF belgesi gibi görünüyor. 12 kontrolün ${na}'i bu dosya türü için gerekmedi, geriye kalan ${applied}'inde sorun bulunmadı. Bu bir virüs taraması değildir; tanımadığın birinden geldiyse yine de göndereni doğrula.</p>`;
+ }
+ return `<div class="report" style="display:flex;flex-direction:column;height:100%">${h}
+ <div class="fp"><span class="lab">Parmak izi</span><b>${f.fp}</b></div></div>`;
+}
+function renderRail(){
+ const f=F();
+ $('rail').innerHTML=CHECKS.map((c,i)=>{
+  let cls='',dis=true;
+  if(S.mode==='scan'||S.mode==='done'){
+   if(i<S.done.length){cls=f.res[i];dis=false}
+   else if(i===S.cur&&S.mode==='scan')cls='run';
+  }
+  if(S.view===i)cls+=' sel';
+  return `<button class="seg ${cls}" ${dis?'disabled':''} data-act="seg" data-i="${i}" aria-label="Adım ${i+1}: ${c.n}"><i></i></button>`}).join('');
+}
+let showing=null;
+function setCard(html,cls='',dir='fwd'){
+ const st=$('stage'),old=st.querySelector('.card');
+ const c=document.createElement('div');c.className='card '+cls+(dir==='back'?' back':'');c.innerHTML=html;
+ if(old&&!FROZEN){old.classList.add('out');if(dir==='back')old.classList.add('back');setTimeout(()=>old.remove(),340);c.classList.add('in')}
+ else if(old)old.remove();
+ st.appendChild(c);
+}
+function head(){
+ const m=S.mode,fl=$('file');
+ fl.classList.toggle('hide',m==='idle');fl.classList.toggle('scan',m==='scan');
+ $('fname').textContent=F().name;
+ $('fsub').textContent=m==='scan'?F().size+' · taranıyor, '+Math.min(S.cur+1,12)+' / 12':F().size+' · tarama bitti';
+ $('railLab').textContent=m==='scan'?'Adım '+(S.cur+1)+'/12':m==='done'?'Dokun, aç':'12 kontrol';
+ const b=$('main');
+ if(m==='idle'){b.textContent='Dosya seç';b.className='btn accent';b.disabled=false;$('note').textContent='Dosya telefondan çıkmaz. Hiçbir şey yüklenmez.'}
+ else if(m==='scan'){b.textContent='Taranıyor…';b.className='btn ghost';b.disabled=true;$('note').textContent='Her adım yaklaşık bir saniye sürer.'}
+ else{b.textContent='Başka dosya seç';b.className='btn ghost';b.disabled=false;$('note').textContent='Sonuç yalnız bu ekranda durur; hiçbir yere gönderilmedi.'}
+}
+function show(i,dir){S.view=i;renderRail();setCard(stepCard(i,true,{back:S.mode==='done'}),'',dir||'fwd')}
+function showReport(){S.view=null;renderRail();setCard(reportCard(),'report','back')}
+function start(){
+ clearTimeout(S.timer);S.mode='scan';S.cur=0;S.done=[];S.view=null;head();renderRail();
+ setCard(stepCard(0,false));runStep();
+}
+function runStep(){
+ const i=S.cur;
+ S.timer=setTimeout(()=>{ // result lands after 550 ms
+  S.done.push(F().res[i]);S.view=null;renderRail();
+  const card=$('stage').querySelector('.card:last-child');
+  const old=card.querySelector('.res');old.outerHTML=resultBlock(i,true);
+  S.timer=setTimeout(()=>{ // next card at 900 ms
+   if(i===11){S.mode='done';head();renderRail();setCard(reportCard(),'report');return}
+   S.cur=i+1;head();renderRail();setCard(stepCard(S.cur,false));runStep();
+  },350);
+ },550);
+}
+function reset(){clearTimeout(S.timer);S.mode='idle';S.done=[];S.view=null;S.cur=0;head();renderRail();setCard(idleCard(),'idle')}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('[data-act]');if(!t)return;
+ const a=t.dataset.act,i=+t.dataset.i;
+ if(a==='seg'||a==='jump'){ if(S.mode==='done'||(S.mode==='scan'&&i<S.done.length)){const fwd=S.view===null?true:i>S.view;show(i,fwd?'fwd':'back')} }
+ if(a==='report'&&S.mode==='done')showReport();
+});
+$('main').onclick=()=>{if(S.mode==='idle')start();else if(S.mode==='done')reset()};
+$('reset').onclick=reset;
+document.querySelectorAll('input[name=f]').forEach(r=>r.onchange=()=>{S.file=r.value;reset()});
+// frozen states for PNG export: ?s=idle | scan3 | risky | clean
+if(FROZEN){
+ const s=qs.get('s');
+ if(s==='clean'||s==='risky')S.file=s;
+ document.querySelectorAll('input[name=f]').forEach(r=>r.checked=r.value===S.file);
+ if(s==='idle')reset();
+ else if(s.startsWith('scan')){const n=+s.slice(4);S.mode='scan';S.cur=n-1;S.done=F().res.slice(0,n-1);head();renderRail();setCard(stepCard(n-1,false))}
+ else{S.mode='done';S.done=F().res.slice();head();renderRail();setCard(reportCard(),'report')}
+}else reset();
+</script></body></html>

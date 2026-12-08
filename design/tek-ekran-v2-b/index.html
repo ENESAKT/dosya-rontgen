@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DosyaRöntgen - tek ekran v2-B (renkli röntgen kabini + sonuç tablosu)</title>
+<style>
+:root{--paper:#F3F1EC;--card:#fff;--ink:#15222C;--dim:#5C6973;--line:#DEDAD1;--soft:#ECE9E2;
+--film:#0F1C26;--film2:#1A2C3A;--bone:#CFE6EC;--bone-dim:#8FA9B3;--scan:#E8A53A;--film-line:#2D4454;
+--red:#B3301E;--red-bg:#F8E5E0;--amber:#8F5F06;--amber-bg:#FAEFD3;--amber-line:#D9A436;--calm:#2B6A7F;--calm-bg:#DFEDF1;
+--green:#2F7A4B;--green-bg:#E1F0E6;
+--g1:#3566A8;--g2:#9A5B2E;--g3:#7A3F6B;--g4:#4A5B66;
+--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.4 var(--sans);color:var(--ink);background:#d9d6cf;-webkit-font-smoothing:antialiased;display:flex;justify-content:center;align-items:flex-start;gap:28px;padding:24px}
+body.shot{padding:0;background:var(--paper);justify-content:center}body.shot .dev{display:none}
+body.shot .beam,body.shot .beamglow{animation-play-state:paused!important;animation-delay:-.75s!important}
+body.shot .screen{border-radius:0;box-shadow:none}
+.dev{width:170px;font:12px/1.4 var(--mono);color:var(--dim);padding-top:8px}
+.dev b{display:block;margin-bottom:8px;letter-spacing:.9px;text-transform:uppercase}
+.dev label{display:block;margin:4px 0;color:var(--ink)}
+.dev button{margin-top:10px;font:inherit;padding:6px 10px;border:1px solid var(--dim);background:#fff;border-radius:8px}
+.screen{width:390px;height:844px;background:var(--paper);position:relative;overflow:hidden;display:flex;flex-direction:column;border-radius:44px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:48px 20px 0}
+.lab{font:600 11px/1 var(--mono);letter-spacing:.9px;text-transform:uppercase}
+.top{display:flex;align-items:center;justify-content:space-between;height:28px;margin-bottom:12px;flex:none}
+.brand{font-weight:750;font-size:17px;letter-spacing:-.2px}
+.off{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:650;background:var(--calm-bg);color:var(--calm)}
+/* stage */
+.stage{flex:none;height:236px;border-radius:18px;background:var(--film);position:relative;overflow:hidden;color:var(--bone);transition:height .5s ease;
+ background-image:linear-gradient(var(--film-line) 1px,transparent 1px),linear-gradient(90deg,var(--film-line) 1px,transparent 1px);background-size:26px 26px;background-position:-1px -1px}
+.stage::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(15,28,38,0) 0%,rgba(15,28,38,.88) 78%)}
+.stage .cnt{position:absolute;left:14px;top:12px;color:var(--bone-dim);z-index:3}
+.stage .live{position:absolute;right:14px;top:12px;color:var(--bone-dim);z-index:3;display:flex;gap:6px;align-items:center}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--bone-dim)}
+.scanning .live i{background:var(--scan);animation:pulse 1s ease-in-out infinite}
+.done .live i{background:#6FBF8B}
+.doc{position:absolute;left:50%;top:34px;width:116px;height:140px;;margin-left:-58px;border-radius:10px;background:var(--film2);border:1.5px solid var(--bone-dim);z-index:2;overflow:hidden;transition:opacity .4s,border-color .3s}
+.doc .ln{position:absolute;left:16px;right:16px;height:6px;border-radius:3px;background:#2f4757}
+.doc .fold{position:absolute;right:0;top:0;width:26px;height:26px;background:var(--film);border-left:1.5px solid var(--bone-dim);border-bottom:1.5px solid var(--bone-dim);border-bottom-left-radius:8px}
+.doc .ext{position:absolute;left:16px;bottom:14px;font:700 13px var(--mono);color:var(--bone)}
+.doc.empty{border-style:dashed;background:transparent;opacity:.7}.doc.empty .ln,.doc.empty .ext{display:none}
+.doc.alert{border-color:#E4806C}
+.beam{position:absolute;left:-8px;right:-8px;top:0;height:2px;background:var(--scan);box-shadow:0 0 14px 3px rgba(232,165,58,.55);z-index:4;display:none}
+.beamglow{position:absolute;left:-8px;right:-8px;top:-34px;height:34px;background:linear-gradient(to bottom,rgba(232,165,58,0),rgba(232,165,58,.22));z-index:3;display:none}
+.scanning .beam,.scanning .beamglow{display:block;animation:sweep 1.5s ease-in-out infinite alternate}
+@keyframes sweep{from{transform:translateY(34px)}to{transform:translateY(172px)}}
+.rail{position:absolute;left:50%;margin-left:-84px;width:168px;top:34px;height:140px;z-index:3;pointer-events:none}
+.rail::before,.rail::after{content:"";position:absolute;top:0;bottom:0;width:6px;border:1.5px solid var(--scan);opacity:0}
+.scanning .rail::before,.scanning .rail::after{opacity:.55}
+.rail::before{left:0;border-right:0;border-radius:6px 0 0 6px}.rail::after{right:0;border-left:0;border-radius:0 6px 6px 0}
+/* group ticks on the film (which group is being scanned) */
+.gticks{position:absolute;left:14px;right:14px;bottom:58px;display:flex;gap:4px;z-index:3;opacity:0;transition:opacity .3s}
+.scanning .gticks{opacity:1}
+.gticks i{height:4px;border-radius:2px;background:var(--film-line);transition:background .25s}
+.meta{position:absolute;left:0;right:0;bottom:14px;text-align:center;z-index:3;transition:all .5s ease}
+.meta .nm{font:600 16px var(--mono)}
+.meta .sub{font-size:12px;color:var(--bone-dim);margin-top:3px}
+.empty-t{position:absolute;left:0;right:0;top:96px;text-align:center;z-index:3;font:600 11px var(--mono);letter-spacing:.9px;color:var(--bone-dim);text-transform:uppercase}
+.stage.compact{height:64px}
+.stage.compact .doc,.stage.compact .rail,.stage.compact .empty-t,.stage.compact .cnt,.stage.compact .gticks{opacity:0}
+.stage.compact .meta{text-align:left;left:16px;bottom:auto;top:12px}
+.stage.compact .live{top:24px}
+@keyframes pulse{50%{opacity:.35}}
+/* tiles */
+.grid{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.tile{--gc:var(--g4);height:66px;border-radius:12px;padding:12px 9px 7px;position:relative;overflow:hidden;border:1.5px solid var(--line);background:var(--card);text-align:left;font:inherit;color:inherit;display:flex;flex-direction:column;justify-content:space-between;transition:background .25s,border-color .25s}
+.tile::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--gc)}
+.tile.g1{--gc:var(--g1)}.tile.g2{--gc:var(--g2)}.tile.g3{--gc:var(--g3)}.tile.g4{--gc:var(--g4)}
+.tile .n{font:700 15px/1 var(--mono);color:var(--gc)}
+.tile .l{font-size:12px;line-height:1.12;font-weight:650;max-height:27px;overflow:hidden}
+.tile .g{position:absolute;right:8px;top:12px;width:16px;height:16px}
+.tile.wait{background:var(--soft);border-color:transparent;color:#6b777f}
+.tile.run{background:var(--card);border-color:var(--scan);animation:tilepulse 1s ease-in-out infinite}
+@keyframes tilepulse{0%,100%{box-shadow:0 0 0 0 rgba(232,165,58,.55)}50%{box-shadow:0 0 0 4px rgba(232,165,58,.18)}}
+.tile.ok{background:var(--green-bg);border-color:transparent;color:var(--green)}
+.tile.bad{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+.tile.warn{background:var(--amber-bg);border-color:var(--amber-line);color:var(--amber)}
+.tile.na{background:var(--calm-bg);border-color:transparent;color:var(--calm)}
+.tile.ok .n,.tile.bad .n,.tile.warn .n,.tile.na .n{color:inherit}
+/* caption */
+.zone{flex:1 1 auto;min-height:96px;margin-top:12px;border-radius:16px;background:var(--card);border:1px solid var(--line);padding:12px 14px;display:flex;flex-direction:column}
+.zone .k{color:var(--dim);display:flex;justify-content:space-between}
+.zone .t{font-size:16px;font-weight:700;margin-top:6px;letter-spacing:-.1px;line-height:1.25}
+.zone .d{font-size:13.5px;line-height:1.4;color:#27343e;margin-top:3px}
+.zone .d.red{color:var(--red);font-weight:650}.zone .d.amber{color:var(--amber);font-weight:650}
+.zone.bad{border-left:5px solid var(--red)}.zone.warn{border-left:5px solid var(--amber-line)}
+.legend{margin-top:auto;padding-top:10px;display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--dim)}
+.legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.legend i{width:10px;height:10px;border-radius:3px}
+.legend span.on{color:var(--ink);font-weight:700}
+/* done: scroll body */
+.body{flex:1 1 auto;min-height:0;overflow-y:auto;margin:12px -20px 0;padding:0 20px 14px;scrollbar-width:none}
+.body::-webkit-scrollbar{display:none}
+.report{border-radius:16px;padding:14px 16px;background:var(--card);border:1px solid var(--line);border-left-width:6px}
+.report.red{border-left-color:var(--red)}.report.green{border-left-color:var(--green)}
+.pill{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:700}
+.pill.red{background:var(--red);color:#fff}.pill.green{background:var(--green);color:#fff}
+.report h2{font-size:19px;font-weight:780;margin:8px 0 5px;letter-spacing:-.3px;line-height:1.2}
+.report p{font-size:14px;line-height:1.45;color:#27343e}
+.counts{display:flex;gap:6px;margin-top:11px;flex-wrap:wrap}
+.cn{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border-radius:99px;font-size:12.5px;font-weight:700}
+.cn b{font:700 13px var(--mono)}
+.cn.bad{background:var(--red-bg);color:var(--red)}.cn.warn{background:var(--amber-bg);color:var(--amber)}.cn.ok{background:var(--green-bg);color:var(--green)}.cn.na{background:var(--calm-bg);color:var(--calm)}
+.hash{margin-top:11px;padding-top:10px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;font:13px var(--mono);color:var(--dim)}.hash b{color:var(--ink);font-weight:650}
+/* table */
+.tbl{margin-top:12px;border-radius:16px;background:var(--card);border:1px solid var(--line);overflow:hidden}
+.th{display:flex;align-items:center;gap:10px;padding:9px 14px;background:var(--soft);color:var(--dim)}
+.th .c1{width:26px}.th .c2{flex:1}
+.gh{display:flex;align-items:center;gap:8px;padding:8px 14px 6px;font:700 12px var(--mono);letter-spacing:.8px;text-transform:uppercase;color:var(--gc);border-top:1px solid var(--line);background:#FBFAF7}
+.gh i{width:10px;height:10px;border-radius:3px;background:var(--gc)}
+.row{border-top:1px solid var(--line);--gc:var(--g4)}
+.row.g1,.gh.g1{--gc:var(--g1)}.row.g2,.gh.g2{--gc:var(--g2)}.row.g3,.gh.g3{--gc:var(--g3)}.row.g4,.gh.g4{--gc:var(--g4)}
+.rh{display:flex;align-items:center;gap:10px;padding:0 14px;min-height:50px;width:100%;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.rn{flex:none;width:26px;height:26px;border-radius:8px;background:var(--gc);color:#fff;font:700 12.5px/26px var(--mono);text-align:center}
+.rt{flex:1;font-size:14px;font-weight:650;line-height:1.25}
+.chip{flex:none;display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px 0 8px;border-radius:99px;font-size:12.5px;font-weight:700}
+.chip svg{width:13px;height:13px}
+.chip.bad svg path{stroke:var(--red)}.chip.ok{background:var(--green-bg);color:var(--green)}.chip.bad{background:var(--red);color:#fff}.chip.warn{background:var(--amber-bg);color:var(--amber);box-shadow:inset 0 0 0 1.5px var(--amber-line)}.chip.na{background:var(--calm-bg);color:var(--calm)}
+.row.bad{background:#FDF4F1}.row.warn{background:#FEF9EC}
+.ex{display:none;padding:2px 14px 14px 50px}
+.row.open .ex{display:block}
+.ex p{font-size:13.5px;line-height:1.45;color:#27343e;margin-top:7px}
+.ex p b{display:block;font:700 11.5px var(--mono);letter-spacing:.6px;text-transform:uppercase;margin-bottom:1px}
+.ex .f b{color:var(--dim)}.ex .w b{color:var(--red)}.row.warn .ex .w b{color:var(--amber)}.ex .a b{color:var(--green)}
+.row.ok .ex b,.row.na .ex b{color:var(--dim)}
+.ex code{font:12.5px var(--mono);background:var(--soft);padding:1px 5px;border-radius:5px;color:var(--ink)}
+.row.bad .ex code{background:#F4D9D2}.row.warn .ex code{background:#F6E5B8}
+.row.bad .ex{border-left:0}
+.chev{flex:none;width:14px;height:14px;color:var(--dim);transition:transform .2s}.row.open .chev{transform:rotate(180deg)}
+/* footer */
+.foot{margin-top:auto;padding:12px 0 30px;flex:none}
+.btn{height:54px;border-radius:16px;border:0;font:700 16px var(--sans);width:100%;cursor:pointer}
+.btn.accent{background:var(--scan);color:#1B1304}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink);height:50px;font-size:15px}
+.done .foot{margin-top:0;padding:10px 0 28px;border-top:1px solid var(--line);margin-left:-20px;margin-right:-20px;padding-left:20px;padding-right:20px;background:var(--paper)}
+.done .btn.ghost{background:#fff}
+.note{font-size:12px;color:var(--dim);text-align:center;margin-top:12px}
+.hidden{display:none!important}
+</style></head>
+<body>
+<div class="dev">
+<b>Geliştirici</b>
+<label><input type="radio" name="sc" value="risky" checked> Riskli dosya</label>
+<label><input type="radio" name="sc" value="clean"> Temiz dosya</label>
+<button id="reset">Başa dön</button>
+</div>
+
+<div class="screen" id="app">
+  <div class="top"><div class="brand">DosyaRöntgen</div><span class="off">Cihazda çalışır</span></div>
+
+  <div class="stage" id="stage">
+    <div class="lab cnt" id="cnt">Röntgen kabini</div>
+    <div class="lab live"><i></i><span id="liveTxt">Hazır</span></div>
+    <div class="doc empty" id="doc"><div class="fold"></div>
+      <div class="ln" style="top:40px"></div><div class="ln" style="top:56px;right:34px"></div><div class="ln" style="top:72px"></div><div class="ln" style="top:88px;right:48px"></div>
+      <div class="ext" id="ext">.pdf</div></div>
+    <div class="rail"></div><div class="beamglow" id="bg" style="top:4px"></div><div class="beam" id="beam" style="top:0"></div>
+    <div class="empty-t" id="emptyT">Dosya seçilmedi</div>
+    <div class="gticks" id="gticks"></div>
+    <div class="meta" id="meta"><div class="nm" id="nm"></div><div class="sub" id="sub"></div></div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <div class="zone" id="zone"></div>
+  <div class="body hidden" id="body"></div>
+
+  <div class="foot" id="footIdle"><button class="btn accent" id="pick">Dosya seç</button><div class="note">Dosya telefonundan çıkmaz. Antivirüs değildir.</div></div>
+  <div class="foot hidden" id="footScan"><button class="btn ghost" id="cancel">Vazgeç</button></div>
+  <div class="foot hidden" id="footDone"><button class="btn ghost" id="again">Başka dosya seç</button></div>
+</div>
+
+<script>
+// ONE list of 12 checks drives everything. State = {phase, step, sc, open}.
+// Tile i: i<step -> row status, i==step (scanning) -> run, else wait. Table rows = same list.
+const GROUPS=[{id:1,name:'Ad hileleri'},{id:2,name:'Paket türü'},{id:3,name:'Belge içeriği'},{id:4,name:'Parmak izi'}];
+const CHECKS=[ // g = group id
+ {g:1,s:'Uzantı',t:'Uzantı içerikle uyuşuyor mu'},
+ {g:1,s:'Çift uzantı',t:'Çift uzantı var mı'},
+ {g:1,s:'Gizli harf',t:'Görünmez ad karakterleri'},
+ {g:2,s:'ZIP / APK',t:'ZIP / APK / Office ayrımı'},
+ {g:2,s:'APK izinleri',t:'APK izinleri'},
+ {g:2,s:'ZIP bombası',t:'ZIP bombası belirtisi'},
+ {g:2,s:'Zip Slip',t:'Zip Slip (tehlikeli yol)'},
+ {g:3,s:'Makro',t:'Office makroları'},
+ {g:3,s:'Dış bağlantı',t:'Office dış bağlantıları ve nesneleri'},
+ {g:3,s:'PDF eylem',t:"PDF'de JavaScript ve eylemler"},
+ {g:3,s:'HTML / SVG',t:'HTML / SVG etkin içerik'},
+ {g:4,s:'SHA-256',t:'SHA-256 parmak izi'}
+];
+// Row model per scenario: [status, found, because, advice, shortReason]  status: ok|bad|warn|na
+const SCEN={
+ risky:{name:'01-rapor.pdf',size:'184 KB',ext:'.pdf',hash:'9f3a…c41e',sev:'red',
+  rows:[
+   ['bad','dosya adı `01-rapor.pdf` ama ilk baytlar `PK` (ZIP paketi başlığı).','PDF diyen ad içeriğiyle uyuşmuyor. Gerçek bir PDF `%PDF` ile başlar.','açma, kaynağı tanımıyorsan sil.','Ad PDF diyor ama içi bir ZIP paketi.'],
+   ['ok','adda tek uzantı var: `.pdf`.','adın sonunda `.pdf.exe` gibi ikinci bir uzantı yok.'],
+   ['ok','adda görünmez ya da ters çeviren karakter yok.','ad olduğu gibi okunuyor, uzantıyı gizleyen bir hile yok.'],
+   ['bad','paketin içinde `AndroidManifest.xml` ve `classes.dex` var.','bunlar bir Android uygulamasının (APK) parçaları. PDF belgesinde bulunmazlar.','kurma. Kimden geldiğini telefonla sor, emin olamazsan sil.','İçinde Android uygulama dosyaları var.'],
+   ['warn','uygulama 4 izin istiyor: `READ_SMS`, `SEND_SMS`, `SYSTEM_ALERT_WINDOW`, `INTERNET`.','mesaj okuma ve başka uygulamaların üstüne çizme izinleri bir rapordan beklenmez; zararlı uygulamalarda sık görülür.','kurulsa bile bu izinleri verme.','Mesaj okuma ve ekranın üstüne çizme izni istiyor.'],
+   ['ok','arşiv 184 KB, açılınca yaklaşık 0,6 MB tutuyor.','küçük dosya devasa boyuta açılmıyor, ZIP bombası belirtisi yok.'],
+   ['ok','arşivdeki tüm yollar kendi klasörü içinde kalıyor.','`../` ile klasör dışına yazmaya çalışan yol yok.'],
+   ['na','','bu kontrol Word ve Excel dosyaları içindir; bu paket bir Office belgesi değil.'],
+   ['na','','bu kontrol Office belgeleri içindir; bu dosyada Office içeriği yok.'],
+   ['na','','içi gerçek bir PDF olmadığı için PDF komutlarına bakmak anlamsız.'],
+   ['na','','bu dosya web sayfası ya da SVG resmi değil.'],
+   ['ok','SHA-256 hesaplandı: `9f3a…c41e`.','dosyanın içeriğinden çıkan kısa kimlik. İstersen başka yerde sorgularsın.']
+  ],
+  pill:'Kırmızı bayrak var',head:"12 kontrolden 2'sinde takıldı",
+  text:'Dosyanın adı PDF diyor ama içi bir Android uygulaması çıktı. Bir kontrol de uyarı verdi. Açma ya da kurma; kimden geldiğini bilmiyorsan sil.'},
+ clean:{name:'01-rapor.pdf',size:'184 KB',ext:'.pdf',hash:'4be7…0a92',sev:'green',
+  rows:[
+   ['ok','ad `.pdf`, ilk baytlar `%PDF`.','ad ile içerik birbirini tutuyor.'],
+   ['ok','adda tek uzantı var: `.pdf`.','ikinci bir uzantı yok.'],
+   ['ok','adda görünmez karakter yok.','ad olduğu gibi okunuyor.'],
+   ['na','','bu düz bir PDF; ZIP, APK ya da Office paketi değil.'],
+   ['na','','APK olmayan dosyada izin listesi yok.'],
+   ['na','','arşiv olmayan dosyada ZIP bombası olmaz.'],
+   ['na','','arşiv olmayan dosyada dışarı yazan yol olmaz.'],
+   ['na','','bu dosya Word ya da Excel değil.'],
+   ['na','','bu dosya Office belgesi değil.'],
+   ['ok','PDF içinde JavaScript ve açılışta çalışan eylem yok.','belge yalnız sayfa içeriği taşıyor, kendiliğinden çalışan komutu yok.'],
+   ['na','','bu dosya web sayfası ya da SVG resmi değil.'],
+   ['ok','SHA-256 hesaplandı: `4be7…0a92`.','dosyanın içeriğinden çıkan kısa kimlik. İstersen başka yerde sorgularsın.']
+  ],
+  pill:'Kırmızı bayrak bulunamadı',head:'12 kontrolden hiçbirinde takılmadı',
+  text:'Dosya gerçekten bir PDF ve içinde komut ya da gizli program izi görmedik. Yine de kimden aldığını bil. Bu tarama bilinen zararlı listelerine bakmaz.'}
+};
+// Row model builder: {no,name,status,found,because,advice,group,short}
+function rowsOf(sc){return CHECKS.map((c,i)=>{const r=SCEN[sc].rows[i];return{no:i+1,name:c.t,label:c.s,group:c.g,status:r[0],found:r[1],because:r[2],advice:r[3]||'',short:r[4]||''};});}
+const ICON={
+ ok:'<svg class="g" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M4.5 8.3l2.3 2.3 4.7-5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ bad:'<svg class="g" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M5.2 5.2l5.6 5.6M10.8 5.2l-5.6 5.6" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>',
+ warn:'<svg class="g" viewBox="0 0 16 16"><path d="M8 1.2l7.2 12.6H.8z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6v3.6" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><circle cx="8" cy="11.8" r="1" fill="#fff"/></svg>',
+ na:'<svg class="g" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 8h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+ run:'<svg class="g" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="#f0d9ad" stroke-width="2.5"/><path d="M8 2a6 6 0 0 1 6 6" stroke="#E8A53A" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>'
+};
+const CHIP={ok:'Geçti',bad:'Takıldı',warn:'Dikkat',na:'Gerekmedi'};
+const CHEV='<svg class="chev" viewBox="0 0 14 14"><path d="M3 5l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+const $=id=>document.getElementById(id);
+const code=s=>s.replace(/`([^`]+)`/g,'<code>$1</code>');
+const st={phase:'idle',step:0,sc:'risky',open:new Set()};
+let timer=null;
+function openDefault(){st.open=new Set(rowsOf(st.sc).filter(r=>r.status==='bad'||r.status==='warn').map(r=>r.no));}
+
+function render(){
+ const sc=SCEN[st.sc],rows=rowsOf(st.sc),p=st.phase,app=$('app');
+ app.className='screen '+p;
+ $('stage').className='stage '+(p==='done'?'compact ':'')+p;
+ const doc=$('doc');doc.className='doc'+(p==='idle'?' empty':'');
+ if(p!=='idle'&&rows.some((r,i)=>i<st.step&&r.status==='bad'))doc.classList.add('alert');
+ $('emptyT').classList.toggle('hidden',p!=='idle');
+ $('nm').textContent=p==='idle'?'':sc.name;
+ $('sub').textContent=p==='idle'?'':sc.size+(p==='done'?' · tarama bitti':' · taranıyor');
+ $('ext').textContent=sc.ext;
+ $('cnt').textContent=p==='idle'?'Röntgen kabini':'Kontrol '+Math.min(st.step+1,12)+' / 12';
+ $('liveTxt').textContent=p==='idle'?'Hazır':p==='scanning'?'Taranıyor':'Bitti';
+ const cur=p==='scanning'?CHECKS[st.step].g:0;
+ $('gticks').innerHTML=GROUPS.map(g=>`<i style="flex:${[3,4,4,1][g.id-1]};background:${g.id===cur?`var(--g${g.id})`:p==='scanning'&&CHECKS.findLastIndex(c=>c.g===g.id)<st.step?`var(--g${g.id})`:''};opacity:${g.id===cur?1:.55}"></i>`).join('');
+ // tiles + caption (idle, scanning)
+ const showTop=p!=='done';
+ $('grid').innerHTML=rows.map((r,i)=>{let cls='wait',ic='';
+  if(p!=='idle'){if(i<st.step){cls=r.status;ic=ICON[cls];}else if(i===st.step&&p==='scanning'){cls='run';ic=ICON.run;}}
+  return `<div class="tile g${r.group} ${cls}">${ic}<span class="n">${r.no}</span><span class="l">${r.label}</span></div>`;}).join('');
+ const leg=gid=>`<div class="legend">${GROUPS.map(g=>`<span class="${g.id===gid?'on':''}"><i style="background:var(--g${g.id})"></i>${g.name}</span>`).join('')}</div>`;
+ const z=$('zone');z.className='zone'+(showTop?'':' hidden');$('grid').classList.toggle('hidden',!showTop);
+ if(p==='idle'){
+  z.innerHTML='<div class="lab k">Nasıl çalışır</div><div class="t">12 kontrol, sırayla</div><div class="d">Kareler tek tek yanar; sonunda sonuçları nedenleriyle bir tabloda okursun.</div>'+leg(0);
+ }else if(p==='scanning'){
+  const c=CHECKS[st.step];
+  const last=[...Array(st.step).keys()].reverse().find(i=>rows[i].status==='bad'||rows[i].status==='warn');
+  const cl=last!==undefined?rows[last].status:'';
+  if(cl)z.classList.add(cl);
+  z.innerHTML=`<div class="lab k"><span>Şu an bakılıyor</span><span>${st.step+1} / 12</span></div><div class="t">${c.t}</div>`+
+   (last!==undefined?`<div class="d ${cl==='bad'?'red':'amber'}">${last+1}. kontrol ${cl==='bad'?'takıldı':'uyardı'}: ${rows[last].short}</div>`:`<div class="d">Şimdilik her şey yolunda görünüyor.</div>`)+leg(c.g);
+ }
+ // done: summary + table
+ const b=$('body');b.classList.toggle('hidden',p!=='done');
+ if(p==='done'){
+  const n=s=>rows.filter(r=>r.status===s).length;
+  let h=`<div class="report ${sc.sev}"><span class="pill ${sc.sev}">${sc.pill}</span><h2>${sc.head}</h2><p>${sc.text}</p>
+   <div class="counts">${['bad','warn','ok','na'].filter(s=>n(s)).map(s=>`<span class="cn ${s}"><b>${n(s)}</b> ${{bad:'Takıldı',warn:'Dikkat',ok:'Geçti',na:'Gerekmedi'}[s]}</span>`).join('')}</div>
+   <div class="hash"><span class="lab">Parmak izi</span><b>${sc.hash}</b></div></div>
+   <div class="tbl"><div class="th lab"><span class="c1">№</span><span class="c2">Kontrol</span><span>Sonuç</span></div>`;
+  let lastG=0;
+  rows.forEach(r=>{
+   if(r.group!==lastG){lastG=r.group;h+=`<div class="gh g${r.group}"><i></i>${GROUPS[r.group-1].name}</div>`;}
+   const open=st.open.has(r.no),why={ok:'Neden geçti',na:'Neden gerekmedi'}[r.status];
+   let ex;
+   if(r.status==='bad'||r.status==='warn')ex=`<p class="f"><b>Burada şu var:</b>${code(r.found)}</p><p class="w"><b>Bu yüzden ${r.status==='bad'?'takıldı':'uyardı'}:</b>${code(r.because)}</p><p class="a"><b>Ne yapmalı:</b>${code(r.advice)}</p>`;
+   else ex=(r.found?`<p class="f"><b>Burada şu var:</b>${code(r.found)}</p>`:'')+`<p><b>${why}:</b>${code(r.because)}</p>`;
+   h+=`<div class="row g${r.group} ${r.status}${open?' open':''}" data-no="${r.no}"><button class="rh"><span class="rn">${r.no}</span><span class="rt">${r.name}</span><span class="chip ${r.status}">${ICON[r.status].replace('class="g"','')}${CHIP[r.status]}</span>${CHEV}</button><div class="ex">${ex}</div></div>`;
+  });
+  b.innerHTML=h+'</div>';
+ }
+ $('footIdle').classList.toggle('hidden',p!=='idle');
+ $('footScan').classList.toggle('hidden',p!=='scanning');
+ $('footDone').classList.toggle('hidden',p!=='done');
+}
+function start(){clearInterval(timer);st.phase='scanning';st.step=0;openDefault();render();
+ timer=setInterval(()=>{st.step++;if(st.step>=12){clearInterval(timer);st.phase='done';}render();},700);}
+function reset(){clearInterval(timer);st.phase='idle';st.step=0;openDefault();render();}
+$('pick').onclick=start;$('again').onclick=reset;$('cancel').onclick=reset;$('reset').onclick=reset;
+document.querySelectorAll('input[name=sc]').forEach(r=>r.onchange=e=>{st.sc=e.target.value;reset();});
+$('body').addEventListener('click',e=>{const h=e.target.closest('.rh');if(!h)return;const no=+h.parentNode.dataset.no;
+ st.open.has(no)?st.open.delete(no):st.open.add(no);h.parentNode.classList.toggle('open');});
+// freeze for PNG export: ?state=idle|scan|done&sc=risky|clean&step=N&scroll=PX
+const Q=new URLSearchParams(location.search);
+if(Q.get('state')){document.body.classList.add('shot');
+ const s=Q.get('state');st.sc=Q.get('sc')==='clean'?'clean':'risky';
+ if(s==='scan'){st.phase='scanning';st.step=Math.min(11,+(Q.get('step')||6));}
+ if(s==='done'){st.phase='done';st.step=12;}
+ openDefault();
+ if(s==='done'&&Q.get('open'))Q.get('open').split(',').forEach(n=>st.open.add(+n));
+}else openDefault();
+render();
+if(Q.get('scroll'))$('body').scrollTop=+Q.get('scroll');
+</script>
+</body></html>

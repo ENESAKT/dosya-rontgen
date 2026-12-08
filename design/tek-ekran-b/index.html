@@ -1,0 +1,229 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DosyaRöntgen - tek ekran B (röntgen kabini)</title>
+<style>
+:root{--paper:#F3F1EC;--card:#fff;--ink:#15222C;--dim:#5C6973;--line:#DEDAD1;--soft:#ECE9E2;
+--film:#0F1C26;--film2:#1A2C3A;--bone:#CFE6EC;--bone-dim:#8FA9B3;--scan:#E8A53A;--film-line:#2D4454;
+--red:#B3301E;--red-bg:#F8E5E0;--amber:#A8700A;--amber-bg:#FAEFD3;--calm:#2B6A7F;--calm-bg:#DFEDF1;
+--green:#2F7A4B;--green-bg:#E1F0E6;
+--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.4 var(--sans);color:var(--ink);background:#d9d6cf;-webkit-font-smoothing:antialiased;display:flex;justify-content:center;align-items:flex-start;gap:28px;padding:24px}
+body.shot{padding:0;background:var(--paper);justify-content:flex-start}body.shot .dev{display:none}body.shot .beam,body.shot .beamglow{animation-play-state:paused!important;animation-delay:-.75s!important}body.shot .screen{border-radius:0;box-shadow:none}
+.dev{width:170px;font:12px/1.4 var(--mono);color:var(--dim);padding-top:8px}
+.dev b{display:block;margin-bottom:8px;letter-spacing:.9px;text-transform:uppercase}
+.dev label{display:block;margin:4px 0;color:var(--ink)}
+.dev button{margin-top:10px;font:inherit;padding:6px 10px;border:1px solid var(--dim);background:#fff;border-radius:8px}
+.screen{width:390px;height:844px;background:var(--paper);position:relative;overflow:hidden;display:flex;flex-direction:column;border-radius:44px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding:48px 20px 0}
+.lab{font:600 11px/1 var(--mono);letter-spacing:.9px;text-transform:uppercase}
+.top{display:flex;align-items:center;justify-content:space-between;height:28px;margin-bottom:12px;flex:none}
+.brand{font-weight:750;font-size:17px;letter-spacing:-.2px}
+.off{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:650;background:var(--calm-bg);color:var(--calm)}
+/* stage */
+.stage{flex:none;height:268px;border-radius:18px;background:var(--film);position:relative;overflow:hidden;color:var(--bone);transition:height .5s ease;
+ background-image:linear-gradient(var(--film-line) 1px,transparent 1px),linear-gradient(90deg,var(--film-line) 1px,transparent 1px);background-size:26px 26px;background-position:-1px -1px}
+.stage::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 50% 45%,rgba(15,28,38,0) 0%,rgba(15,28,38,.88) 78%)}
+.stage .cnt{position:absolute;left:14px;top:12px;color:var(--bone-dim);z-index:3}
+.stage .live{position:absolute;right:14px;top:12px;color:var(--bone-dim);z-index:3;display:flex;gap:6px;align-items:center}
+.live i{width:7px;height:7px;border-radius:50%;background:var(--bone-dim)}
+.scanning .live i{background:var(--scan);animation:pulse 1s ease-in-out infinite}
+.doc{position:absolute;left:50%;top:44px;width:128px;height:156px;margin-left:-64px;border-radius:10px;background:var(--film2);border:1.5px solid var(--bone-dim);z-index:2;overflow:hidden;transition:opacity .4s,border-color .3s}
+.doc .ln{position:absolute;left:16px;right:16px;height:6px;border-radius:3px;background:#2f4757}
+.doc .fold{position:absolute;right:0;top:0;width:26px;height:26px;background:var(--film);border-left:1.5px solid var(--bone-dim);border-bottom:1.5px solid var(--bone-dim);border-bottom-left-radius:8px}
+.doc .ext{position:absolute;left:16px;bottom:14px;font:700 13px var(--mono);color:var(--bone)}
+.doc.empty{border-style:dashed;background:transparent;opacity:.7}.doc.empty .ln,.doc.empty .ext{display:none}
+.doc.alert{border-color:#E4806C}
+.beam{position:absolute;left:-8px;right:-8px;top:0;height:2px;background:var(--scan);box-shadow:0 0 14px 3px rgba(232,165,58,.55);z-index:4;display:none}
+.beamglow{position:absolute;left:-8px;right:-8px;top:-34px;height:34px;background:linear-gradient(to bottom,rgba(232,165,58,0),rgba(232,165,58,.22));z-index:3;display:none}
+.scanning .beam,.scanning .beamglow{display:block;animation:sweep 1.5s ease-in-out infinite alternate}
+@keyframes sweep{from{transform:translateY(0)}to{transform:translateY(154px)}}
+.rail{position:absolute;left:50%;margin-left:-84px;width:168px;top:44px;height:156px;z-index:3;pointer-events:none}
+.rail::before,.rail::after{content:"";position:absolute;top:0;bottom:0;width:6px;border:1.5px solid var(--scan);opacity:.0}
+.scanning .rail::before,.scanning .rail::after{opacity:.55}
+.rail::before{left:0;border-right:0;border-radius:6px 0 0 6px}.rail::after{right:0;border-left:0;border-radius:0 6px 6px 0}
+.meta{position:absolute;left:0;right:0;bottom:16px;text-align:center;z-index:3;transition:all .5s ease}
+.meta .nm{font:600 16px var(--mono)}
+.meta .sub{font-size:12px;color:var(--bone-dim);margin-top:3px}
+.empty-t{position:absolute;left:0;right:0;top:112px;text-align:center;z-index:3;font:600 11px var(--mono);letter-spacing:.9px;color:var(--bone-dim);text-transform:uppercase}
+/* compact (done) */
+.stage.compact{height:68px}
+.stage.compact .doc,.stage.compact .rail,.stage.compact .empty-t,.stage.compact .cnt{opacity:0}
+.stage.compact .meta{text-align:left;left:16px;bottom:auto;top:13px}
+.stage.compact .live{top:25px}
+@keyframes pulse{50%{opacity:.35}}
+/* tiles */
+.grid{flex:none;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+.tile{height:58px;border-radius:12px;padding:7px 9px;position:relative;border:1.5px solid var(--line);background:var(--card);text-align:left;font:inherit;color:inherit;display:flex;flex-direction:column;justify-content:space-between;transition:background .25s,border-color .25s}
+.tile .n{font:700 15px/1 var(--mono)}
+.tile .l{font-size:10.5px;line-height:1.1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile .g{position:absolute;right:8px;top:7px;width:16px;height:16px}
+.tile.wait{background:var(--soft);border-color:transparent;color:#8a949b}
+.tile.run{background:var(--card);border-color:var(--scan);animation:tilepulse 1s ease-in-out infinite}
+.tile.run .n{color:#8a5a00}
+@keyframes tilepulse{0%,100%{box-shadow:0 0 0 0 rgba(232,165,58,.55)}50%{box-shadow:0 0 0 4px rgba(232,165,58,.18)}}
+.tile.ok{background:var(--green-bg);border-color:transparent;color:var(--green)}
+.tile.bad{background:var(--red-bg);border-color:var(--red);color:var(--red)}
+.tile.na{background:var(--calm-bg);border-color:transparent;color:var(--calm)}
+.tile.sel{outline:2.5px solid var(--ink);outline-offset:1.5px}
+.tile:disabled{cursor:default}
+.done .tile{cursor:pointer}
+/* caption / sheet zone */
+.zone{flex:none;margin-top:12px;min-height:84px;border-radius:16px;background:var(--card);border:1px solid var(--line);padding:11px 14px}
+.zone .k{color:var(--dim);display:flex;justify-content:space-between}
+.zone .t{font-size:15.5px;font-weight:700;margin-top:6px;letter-spacing:-.1px;line-height:1.25}
+.zone .d{font-size:13px;line-height:1.4;color:#27343e;margin-top:3px}
+.zone .d.red{color:var(--red);font-weight:600}
+.zone.sheet{border-top:3px solid var(--ink)}
+.zone.sheet.bad{border-top-color:var(--red)}.zone.sheet.ok{border-top-color:var(--green)}.zone.sheet.na{border-top-color:var(--calm)}
+/* report */
+.report{flex:none;margin-top:12px;border-radius:16px;padding:13px 16px;background:var(--card);border:1px solid var(--line);border-left-width:5px}
+.report.red{border-left-color:var(--red)}.report.green{border-left-color:var(--green)}
+.pill{display:inline-flex;align-items:center;height:24px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:700}
+.pill.red{background:var(--red-bg);color:var(--red)}.pill.green{background:var(--green-bg);color:var(--green)}
+.report h2{font-size:16px;font-weight:750;margin:7px 0 5px;letter-spacing:-.2px}
+.report p{font-size:13.5px;line-height:1.45;color:#27343e}
+.hash{margin-top:9px;font:12px var(--mono);color:var(--dim)}.hash b{color:var(--ink);font-weight:600}
+/* footer */
+.foot{margin-top:auto;padding:12px 0 30px;flex:none}
+.btn{height:54px;border-radius:16px;border:0;font:700 16px var(--sans);width:100%;cursor:pointer}
+.btn.accent{background:var(--scan);color:#1B1304}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink);height:50px;font-size:15px}
+.note{font-size:12px;color:var(--dim);text-align:center;margin-top:12px}
+.hidden{display:none!important}
+</style></head>
+<body>
+<div class="dev">
+<b>Geliştirici</b>
+<label><input type="radio" name="sc" value="risky" checked> Riskli dosya</label>
+<label><input type="radio" name="sc" value="clean"> Temiz dosya</label>
+<button id="reset">Başa dön</button>
+</div>
+
+<div class="screen" id="app">
+  <div class="top"><div class="brand">DosyaRöntgen</div><span class="off">Cihazda çalışır</span></div>
+
+  <div class="stage" id="stage">
+    <div class="lab cnt" id="cnt">Röntgen kabini</div>
+    <div class="lab live"><i></i><span id="liveTxt">Hazır</span></div>
+    <div class="doc empty" id="doc"><div class="fold"></div>
+      <div class="ln" style="top:42px"></div><div class="ln" style="top:58px;right:34px"></div><div class="ln" style="top:74px"></div><div class="ln" style="top:90px;right:48px"></div>
+      <div class="ext" id="ext">.pdf</div></div>
+    <div class="rail"></div><div class="beamglow" id="bg"></div><div class="beam" id="beam" style="top:44px"></div>
+    <div class="empty-t" id="emptyT">Dosya seçilmedi</div>
+    <div class="meta" id="meta"><div class="nm" id="nm"></div><div class="sub" id="sub"></div></div>
+  </div>
+
+  <div class="grid" id="grid"></div>
+  <div class="zone" id="zone"></div>
+  <div class="report hidden" id="report"></div>
+
+  <div class="foot" id="footIdle"><button class="btn accent" id="pick">Dosya seç</button><div class="note">Dosya telefonundan çıkmaz. Antivirüs değildir.</div></div>
+  <div class="foot hidden" id="footScan"><button class="btn ghost" id="cancel">Vazgeç</button></div>
+  <div class="foot hidden" id="footDone"><button class="btn ghost" id="again">Başka dosya seç</button></div>
+</div>
+
+<script>
+// One list of 12 checks drives everything; one state {phase, step, scen, sel}.
+// Tile for check i: i<step -> result, i==step (scanning) -> run, else wait.
+const CHECKS=[
+ {s:'Uzantı',t:'Uzantı içerikle uyuşuyor mu',e:'Dosyanın adındaki son harfler (.pdf gibi) kolayca değiştirilebilir. Biz dosyanın ilk baytlarına bakıp gerçekte ne olduğunu karşılaştırırız.'},
+ {s:'Çift uzantı',t:'Çift uzantı var mı',e:'"fatura.pdf.exe" gibi adlar, dosyayı zararsız bir belge gibi gösterir. Adın sonundan önce başka bir uzantı olup olmadığına bakarız.'},
+ {s:'Görünmez ad',t:'Görünmez ad karakterleri',e:'Bazı karakterler ekranda görünmez ama adı tersine çevirip uzantıyı gizleyebilir. Adın içinde böyle karakter var mı diye bakarız.'},
+ {s:'ZIP / APK',t:'ZIP / APK / Office ayrımı',e:'ZIP, Android uygulaması (APK) ve Word, Excel dosyaları aynı kalıpla başlar. İçindeki dosya adlarına bakıp hangisi olduğunu ayırırız.'},
+ {s:'APK izinleri',t:'APK izinleri',e:'Bir Android uygulaması, mesaj okuma ya da başka uygulamaların üstüne çizme gibi tehlikeli izinler isteyebilir. İstenen izinleri listeleriz.'},
+ {s:'ZIP bombası',t:'ZIP bombası belirtisi',e:'Küçük görünen bir arşiv açılınca dev boyuta çıkıp telefonu kilitleyebilir. Yalnız arşivin kendi listesindeki boyutları okuruz, hiçbir şey açılmaz.'},
+ {s:'Zip Slip',t:'Zip Slip (tehlikeli yol)',e:'Arşivdeki bir dosya yolu "../" ile başlıyorsa, açılırken klasörünün dışına yazmaya çalışır. Böyle yolları ararız.'},
+ {s:'Makro',t:'Office makroları',e:'Word ve Excel dosyalarına gömülü makro, belgeyi açınca kendi kendine çalışan küçük bir programdır. Böyle bir parça var mı diye bakarız.'},
+ {s:'Dış bağlantı',t:'Office dış bağlantıları ve nesneleri',e:'Bir Office belgesi başka bir adresten dosya çekebilir ya da içine program gömebilir. Bu bağlantıları ve gömülü nesneleri sayarız.'},
+ {s:'PDF eylem',t:"PDF'de JavaScript ve eylemler",e:'PDF belgesi, açılır açılmaz çalışan komutlar ve bağlantılar taşıyabilir. Bunlardan biri var mı diye bakarız.'},
+ {s:'HTML / SVG',t:'HTML / SVG etkin içerik',e:'Web sayfası ve SVG resimleri içlerinde komut (script) taşıyabilir. Etkin içerik var mı diye bakarız.'},
+ {s:'Parmak izi',t:'SHA-256 parmak izi',e:'Dosyanın içeriğinden çıkan kısa bir kimlik. Aynı dosya aynı parmak izini verir; istersen bununla başka yerde sorgulama yapabilirsin.'}
+];
+const NA='Bu dosya türü için gerekmiyor';
+const SCEN={
+ risky:{name:'01-rapor.pdf',size:'184 KB',ext:'.pdf',hash:'9f3a…c41e',sev:'red',
+  bad:{1:'Dosya adı PDF diyor ama içi çalıştırılabilir program',4:'Adı PDF ama içi bir Android paketi (APK)'},
+  na:[8,9,10,11],ok:{2:'Adda ikinci bir uzantı yok',3:'Adda görünmez karakter yok',5:'Tehlikeli izin istenmiyor',6:'Boyut oranları normal',7:'Tehlikeli yol yok',12:'Parmak izi hesaplandı'},
+  pill:'Yüksek risk',head:'Bu dosya göründüğü gibi değil',
+  text:'Adı bir PDF belgesi gibi, ama içi çalıştırılabilir bir Android uygulama paketi. Açma ve kurma. Kimden geldiğini mesajla değil, telefonla ya da yüz yüze sor. Emin olamazsan sil.'},
+ clean:{name:'01-rapor.pdf',size:'184 KB',ext:'.pdf',hash:'4be7…0a92',sev:'green',
+  bad:{},na:[4,5,6,7,8,9,11],ok:{1:'Ad ve içerik birbirini tutuyor',2:'Adda ikinci bir uzantı yok',3:'Adda görünmez karakter yok',10:'PDF içinde komut ya da eylem yok',12:'Parmak izi hesaplandı'},
+  pill:'Bu kontrollerde sorun bulunmadı',head:'Adı ile içi birbirini tutuyor',
+  text:'Dosya gerçekten bir PDF belgesi ve içinde komut ya da gizli program izi görmedik. Bunu kimden aldığını yine de bil. Bu tarama bilinen zararlı listelerine bakmaz.'}
+};
+const ICON={
+ ok:'<svg class="g" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M4.5 8.3l2.3 2.3 4.7-5" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ bad:'<svg class="g" viewBox="0 0 16 16"><circle cx="8" cy="8" r="8" fill="currentColor"/><path d="M8 4.2v4.6" stroke="#fff" stroke-width="2" stroke-linecap="round"/><circle cx="8" cy="11.5" r="1.2" fill="#fff"/></svg>',
+ na:'<svg class="g" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M5 8h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+ run:'<svg class="g" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6" fill="none" stroke="#f0d9ad" stroke-width="2.5"/><path d="M8 2a6 6 0 0 1 6 6" stroke="#E8A53A" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>'
+};
+const $=id=>document.getElementById(id);
+const st={phase:'idle',step:0,scen:'risky',sel:null};
+let timer=null;
+const kind=(sc,n)=>SCEN[sc].bad[n]?'bad':SCEN[sc].na.includes(n)?'na':'ok';
+const reason=(sc,n)=>({bad:SCEN[sc].bad[n],na:NA,ok:SCEN[sc].ok[n]||''})[kind(sc,n)];
+
+function render(){
+ const sc=SCEN[st.scen],p=st.phase,app=$('app');
+ app.className='screen '+p;
+ const stage=$('stage');stage.className='stage '+(p==='done'?'compact ':'')+p;
+ const doc=$('doc');doc.className='doc'+(p==='idle'?' empty':'');
+ const anyBad=CHECKS.some((c,i)=>i<st.step&&kind(st.scen,i+1)==='bad');
+ if(anyBad&&p!=='idle')doc.classList.add('alert');
+ $('emptyT').classList.toggle('hidden',p!=='idle');
+ $('nm').textContent=p==='idle'?'':sc.name;
+ $('sub').textContent=p==='idle'?'':sc.size+(p==='done'?' · tarama bitti':' · taranıyor');
+ $('ext').textContent=sc.ext;
+ $('cnt').textContent=p==='idle'?'Röntgen kabini':'Kontrol '+Math.min(st.step+1,12)+' / 12';
+ $('liveTxt').textContent=p==='idle'?'Hazır':p==='scanning'?'Taranıyor':'Bitti';
+ $('grid').className='grid';
+ $('grid').innerHTML=CHECKS.map((c,i)=>{
+  const n=i+1;let cls='wait',ic='';
+  if(p!=='idle'){ if(i<st.step){cls=kind(st.scen,n);ic=ICON[cls];} else if(i===st.step&&p==='scanning'){cls='run';ic=ICON.run;} }
+  return `<button class="tile ${cls}${st.sel===i&&p==='done'?' sel':''}" data-i="${i}" ${p==='done'?'':'disabled'}>${ic}<span class="n">${n}</span><span class="l">${c.s}</span></button>`;}).join('');
+ // caption / sheet zone
+ const z=$('zone');z.className='zone';
+ if(p==='idle'){
+  z.innerHTML='<div class="lab k">Nasıl çalışır</div><div class="t">12 kontrol, sırayla</div><div class="d">Dosya seçince kareler tek tek yanar. Hiçbir şey yüklenmez, internet kullanılmaz.</div>';
+ }else if(p==='scanning'){
+  const n=st.step+1,last=[...Array(st.step).keys()].reverse().find(i=>kind(st.scen,i+1)==='bad');
+  z.innerHTML=`<div class="lab k"><span>Şu an bakılıyor</span><span>${n} / 12</span></div><div class="t">${CHECKS[st.step].t}</div>`+
+   (last!==undefined?`<div class="d red">${last+1}. kontrol: ${reason(st.scen,last+1)}</div>`:`<div class="d">Dosya telefonda kalıyor, kopyası taramadan sonra silinir.</div>`);
+ }else if(st.sel===null){
+  z.innerHTML='<div class="lab k">Kontroller</div><div class="t">Bir kareye dokun</div><div class="d">O kontrolün ne baktığını ve sonucunu burada okursun.</div>';
+ }else{
+  const i=st.sel,n=i+1,k=kind(st.scen,n);
+  z.classList.add('sheet',k);
+  const lab={bad:'Bir şey yakalandı',ok:'Sorun bulunmadı',na:'Gerekmedi'}[k];
+  z.innerHTML=`<div class="lab k"><span>${n}. kontrol</span><span style="color:var(--${k==='bad'?'red':k==='ok'?'green':'calm'})">${lab}</span></div><div class="t">${CHECKS[i].t}</div>${k==='bad'?`<div class="d red">${reason(st.scen,n)}</div>`:''}<div class="d">${CHECKS[i].e}</div>`;
+ }
+ // report
+ const r=$('report');r.classList.toggle('hidden',p!=='done');
+ if(p==='done')r.className='report '+sc.sev,r.innerHTML=`<span class="pill ${sc.sev}">${sc.pill}</span><h2>${sc.head}</h2><p>${sc.text}</p><div class="hash"><span class="lab">Parmak izi</span> &nbsp;<b>${sc.hash}</b></div>`;
+ // in done state the zone is the bottom sheet; hide it when nothing is selected to give room
+ $('zone').classList.toggle('hidden',p==='done'&&st.sel===null&&false);
+ $('footIdle').classList.toggle('hidden',p!=='idle');
+ $('footScan').classList.toggle('hidden',p!=='scanning');
+ $('footDone').classList.toggle('hidden',p!=='done');
+}
+function start(){
+ clearInterval(timer);st.phase='scanning';st.step=0;st.sel=null;render();
+ timer=setInterval(()=>{st.step++; if(st.step>=12){clearInterval(timer);st.phase='done';st.sel=null;} render();},700);
+}
+function reset(){clearInterval(timer);st.phase='idle';st.step=0;st.sel=null;render();}
+$('pick').onclick=start;$('again').onclick=reset;$('cancel').onclick=reset;$('reset').onclick=reset;
+document.querySelectorAll('input[name=sc]').forEach(r=>r.onchange=e=>{st.scen=e.target.value;reset();});
+$('grid').addEventListener('click',e=>{const t=e.target.closest('.tile');if(!t||st.phase!=='done')return;st.sel=+t.dataset.i;render();});
+$('grid').addEventListener('mouseover',e=>{const t=e.target.closest('.tile');if(!t||st.phase!=='done'||st.sel===+t.dataset.i)return;st.sel=+t.dataset.i;render();});
+// static states for PNG export: ?s=idle | scan | risky | clean
+const q=new URLSearchParams(location.search).get('s');
+if(q){document.body.classList.add('shot');
+ if(q==='scan'){st.scen='risky';st.phase='scanning';st.step=3;}
+ if(q==='risky'){st.scen='risky';st.phase='done';st.step=12;st.sel=0;}
+ if(q==='clean'){st.scen='clean';st.phase='done';st.step=12;st.sel=9;}
+}
+render();
+</script>
+</body></html>

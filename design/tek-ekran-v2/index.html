@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DosyaRöntgen - tek ekran v2</title>
+<style>
+:root{--paper:#F3F1EC;--card:#fff;--ink:#15222C;--dim:#5C6973;--line:#DEDAD1;--soft:#ECE9E2;
+--film:#0F1C26;--film2:#1A2C3A;--bone:#CFE6EC;--bone-dim:#8FA9B3;--scan:#E8A53A;--film-line:#2D4454;
+--red:#B3301E;--red-bg:#F8E5E0;--amber:#A8700A;--amber-bg:#FAEFD3;--calm:#2B6A7F;--calm-bg:#DFEDF1;
+--green:#2F7A4B;--green-bg:#E1F0E6;
+--g1:#2B6A7F;--g2:#3F6FA3;--g3:#8A6A3D;--g4:#4A5A66;
+--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.4 var(--sans);color:var(--ink);background:#d9d6cf;-webkit-font-smoothing:antialiased;display:flex;justify-content:center;align-items:flex-start;gap:28px;padding:24px}
+.dev{width:170px;font:12px/1.4 var(--mono);color:var(--dim);padding-top:8px}
+.dev b{display:block;margin-bottom:8px;letter-spacing:.9px;text-transform:uppercase}
+.dev label{display:block;margin:4px 0;color:var(--ink)}
+.dev button{margin-top:10px;font:inherit;padding:6px 10px;border:1px solid var(--dim);background:#fff;border-radius:8px}
+body.static{padding:0}body.static .dev{display:none}body.static .screen{border-radius:0;box-shadow:none}
+body.static .beam{animation-play-state:paused;animation-delay:-.7s}
+.screen{width:390px;height:844px;flex:none;background:var(--paper);position:relative;overflow:hidden;display:flex;flex-direction:column;border-radius:44px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.lab{font:600 11px/1 var(--mono);letter-spacing:.9px;text-transform:uppercase;color:var(--dim)}
+.hidden{display:none!important}
+/* header band */
+.hdr{flex:none;background:var(--film);color:var(--bone);padding:50px 20px 14px;display:flex;align-items:center;justify-content:space-between}
+.brand{font-weight:750;font-size:18px;letter-spacing:-.2px;display:flex;align-items:center;gap:9px}
+.brand svg{flex:none}
+.off{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:650;background:rgba(207,230,236,.14);color:var(--bone)}
+.body{flex:1;min-height:0;overflow-y:auto;padding:14px 16px 24px;scrollbar-width:none}
+.body::-webkit-scrollbar{display:none}
+/* idle */
+.hero{display:flex;flex-direction:column}
+.hero .film{background:var(--film);border-radius:20px;padding:22px 20px 20px;color:var(--bone);position:relative;overflow:hidden}
+.hero h1{font-size:28px;line-height:1.15;letter-spacing:-.5px;font-weight:750;margin:14px 0 8px;color:#fff}
+.hero p{color:var(--bone-dim);font-size:14px;line-height:1.5}
+.hero .doc{width:56px;height:68px;border-radius:12px;background:var(--film2);border:1px solid var(--film-line);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.hero .beam{height:100%}
+.what{margin-top:16px}
+.what .lab{display:block;margin:0 2px 8px}
+.wr{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:9px 12px;margin-bottom:7px;border:1px solid var(--line)}
+.wr i{width:6px;align-self:stretch;border-radius:4px;flex:none}
+.wr b{font-size:14px;font-weight:650;flex:1}
+.wr span{font:600 11.5px var(--mono);color:var(--dim)}
+.foot{flex:none;padding:10px 20px 28px;background:var(--paper)}
+.btn{height:54px;border-radius:16px;border:0;font:700 16px var(--sans);display:flex;align-items:center;justify-content:center;width:100%;cursor:pointer}
+.btn.accent{background:var(--scan);color:#1B1304}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink);height:46px;font-size:15px}
+.note{font-size:12px;color:var(--dim);text-align:center;margin-top:10px}
+/* file card + beam */
+.file{background:var(--film);border-radius:18px;display:flex;align-items:center;gap:14px;padding:12px 14px;color:var(--bone);position:relative;overflow:hidden}
+.file .thumb{width:40px;height:50px;border-radius:9px;background:var(--film2);border:1px solid var(--film-line);display:flex;align-items:center;justify-content:center;flex:none;z-index:1}
+.file .nm{font:600 15px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}
+.file .sub{font-size:12px;color:var(--bone-dim);margin-top:3px}
+.file .meta{min-width:0;z-index:1}
+.beam{position:absolute;top:0;bottom:0;left:0;width:56px;pointer-events:none;z-index:2;display:none;
+ background:linear-gradient(to right,rgba(232,165,58,0),rgba(232,165,58,.26) 80%,rgba(232,165,58,.0));
+ border-right:2px solid var(--scan);box-shadow:6px 0 14px rgba(232,165,58,.45);animation:sweep 1.6s ease-in-out infinite alternate}
+.scanning .file .beam,.hero .beam{display:block}
+@keyframes sweep{from{left:-56px}to{left:calc(100% - 2px)}}
+.hero .beam{animation-duration:2.2s}
+.prog{margin:12px 2px 2px}
+.prog .row{display:flex;justify-content:space-between;margin-bottom:6px}
+.bar{height:5px;border-radius:5px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--scan);border-radius:5px;transition:width .35s ease}
+/* summary */
+.sum{margin-top:12px;background:var(--card);border-radius:20px;overflow:hidden;border:1px solid var(--line)}
+.sum .top{padding:12px 16px;display:flex;align-items:center;justify-content:space-between}
+.sum.red .top{background:var(--red)}.sum.green .top{background:var(--green)}.sum.amber .top{background:var(--amber)}
+.sum .top{gap:10px}.sum .top .tag{white-space:nowrap;font:700 12px var(--mono);letter-spacing:.8px;text-transform:uppercase;color:#fff}
+.sum .top .cnt{text-align:right;font-size:12.5px;line-height:1.3;font-weight:700;color:#fff}
+.sum .in{padding:12px 16px 14px}
+.sum h2{font-size:18px;line-height:1.25;letter-spacing:-.25px;font-weight:750;margin-bottom:6px}
+.sum.red h2{color:var(--red)}.sum.green h2{color:var(--green)}
+.sum p{font-size:13.5px;line-height:1.5;color:#27343e}
+.hash{margin-top:12px;display:flex;align-items:center;gap:10px;background:var(--soft);border-radius:12px;padding:9px 12px}
+.hash b{font:600 13px var(--mono);color:var(--ink)}
+.sum .btn{margin-top:12px}
+.tbl-title{display:flex;align-items:center;justify-content:space-between;margin:18px 4px 8px}
+.legend{display:flex;gap:6px}
+.legend span{font-size:11px;font-weight:700;padding:2px 7px;border-radius:99px}
+/* groups */
+.grp{background:var(--card);border-radius:18px;overflow:hidden;border:1px solid var(--line);margin-top:10px}
+.band{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;color:#fff;background:var(--gc)}
+.band b{font-size:13.5px;font-weight:700;letter-spacing:.1px}
+.band span{font:600 11px var(--mono);letter-spacing:.5px;opacity:.9}
+.g1{--gc:var(--g1);--gt:#E3EFF2}.g2{--gc:var(--g2);--gt:#E4ECF5}.g3{--gc:var(--g3);--gt:#F2EBDF}.g4{--gc:var(--g4);--gt:#E6EAEC}
+.row{border-top:1px solid var(--soft)}.row:first-child{border-top:0}
+.main{display:grid;grid-template-columns:20px 1fr auto 12px;gap:8px;align-items:center;padding:10px 12px 10px 14px;min-height:46px}
+.main .n{font:700 12px var(--mono);color:var(--gc);text-align:right}
+.main .t{font-size:14px;line-height:1.25;font-weight:600}
+.chev{width:8px;height:8px;border-right:2px solid #a9b1b7;border-bottom:2px solid #a9b1b7;transform:rotate(45deg);transition:transform .2s;margin-top:-3px}
+.row.open .chev{transform:rotate(-135deg);margin-top:3px}
+.chip{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 9px 0 7px;border-radius:99px;font-size:12px;font-weight:700;white-space:nowrap}
+.chip svg{flex:none}
+.c-ok{background:var(--green-bg);color:var(--green)}
+.c-bad{background:var(--red);color:#fff}
+.c-warn{background:var(--amber-bg);color:var(--amber)}
+.c-na{background:var(--calm-bg);color:var(--calm)}
+.c-wait{background:var(--soft);color:#7c868e;font-weight:600}
+.c-run{background:#FBEBC8;color:#7a4f00}
+.spin{width:12px;height:12px;border-radius:50%;border:2px solid #f0d9ad;border-top-color:var(--scan);animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.s-bad{background:var(--red-bg)}.s-bad .t{color:#7d2214;font-weight:700}
+.s-warn{background:#FDF6E4}
+.s-wait .t{color:#7c868e;font-weight:500}.s-wait .n{opacity:.5}
+.s-run{box-shadow:inset 4px 0 0 var(--scan);background:#FFFBF2}
+.exp{display:none;padding:0 14px 12px 42px;font-size:13px;line-height:1.5;color:#27343e}
+.row.open .exp{display:block}
+.exp p{margin-top:5px}.exp p:first-child{margin-top:0}
+.exp b{font-weight:750}
+.s-bad .exp b.k{color:var(--red)}.s-warn .exp b.k{color:var(--amber)}
+.exp code{font:12px var(--mono);background:rgba(15,28,38,.08);padding:1px 5px;border-radius:5px}
+.exp .adv{margin-top:8px;padding:7px 10px;border-radius:10px;background:#fff;border:1px solid rgba(179,48,30,.25);font-weight:600}
+.s-warn .exp .adv{border-color:rgba(168,112,10,.35)}
+.s-ok .exp,.s-na .exp{color:var(--dim)}
+.s-ok .exp b.k{color:var(--green)}.s-na .exp b.k{color:var(--calm)}
+</style></head>
+<body>
+<div class="dev">
+<b>Geliştirici</b>
+<label><input type="radio" name="sc" value="risky" checked> Riskli dosya</label>
+<label><input type="radio" name="sc" value="clean"> Temiz dosya</label>
+<button id="reset">Başa dön</button>
+</div>
+
+<div class="screen" id="app">
+  <div class="hdr">
+    <div class="brand"><svg width="22" height="22" viewBox="0 0 22 22" fill="none"><rect x="2" y="2" width="18" height="18" rx="5" stroke="#CFE6EC" stroke-width="2"/><path d="M5 11h12" stroke="#E8A53A" stroke-width="2.2" stroke-linecap="round"/></svg>DosyaRöntgen</div>
+    <span class="off">Cihazda çalışır</span>
+  </div>
+
+  <div class="body" id="body">
+    <!-- idle -->
+    <div class="hero" id="idle">
+      <div class="film">
+        <div class="doc"><div class="beam"></div>
+          <svg width="30" height="36" viewBox="0 0 46 56" fill="none"><path d="M3 3h28l12 12v38H3z" stroke="#CFE6EC" stroke-width="3" stroke-linejoin="round"/><path d="M11 30h24M11 38h24M11 46h14" stroke="#8FA9B3" stroke-width="3" stroke-linecap="round"/></svg></div>
+        <h1>Açmadan önce<br>içine bak.</h1>
+        <p>Dosyanın adına değil, gerçekte ne olduğuna bakarız. Hiçbir şey yüklenmez, internet gerekmez.</p>
+      </div>
+      <div class="what"><span class="lab">12 kontrol, 4 grup</span>
+        <div class="wr"><i style="background:var(--g1)"></i><b>Ad hileleri</b><span>1–3</span></div>
+        <div class="wr"><i style="background:var(--g2)"></i><b>Paket türü</b><span>4–7</span></div>
+        <div class="wr"><i style="background:var(--g3)"></i><b>Belge içeriği</b><span>8–11</span></div>
+        <div class="wr"><i style="background:var(--g4)"></i><b>Parmak izi</b><span>12</span></div>
+      </div>
+    </div>
+
+    <!-- scanning / done -->
+    <div id="run" class="hidden">
+      <div class="file"><div class="beam"></div>
+        <div class="thumb"><svg width="24" height="30" viewBox="0 0 46 56" fill="none"><path d="M3 3h28l12 12v38H3z" stroke="#CFE6EC" stroke-width="3.2" stroke-linejoin="round"/><path d="M11 30h24M11 38h24M11 46h14" stroke="#8FA9B3" stroke-width="3.2" stroke-linecap="round"/></svg></div>
+        <div class="meta"><div class="nm">01-rapor.pdf</div><div class="sub" id="fileSub">184 KB · taranıyor</div></div>
+      </div>
+      <div class="prog" id="prog"><div class="row" style="display:flex;justify-content:space-between;margin-bottom:6px;border:0"><span class="lab" id="progLab"></span><span class="lab" id="progNum"></span></div><div class="bar"><i id="barFill" style="width:0"></i></div></div>
+      <div id="sum" class="hidden"></div>
+      <div class="tbl-title"><span class="lab">Sonuç tablosu</span><span class="lab" id="tblHint"></span></div>
+      <div id="tbl"></div>
+    </div>
+  </div>
+
+  <div class="foot" id="footIdle">
+    <button class="btn accent" id="pick">Dosya seç</button>
+    <div class="note">Dosya telefonundan çıkmaz. Antivirüs değildir.</div>
+  </div>
+</div>
+
+<script>
+// ONE list of 12 items drives everything. state = {phase: idle|scanning|done, step: 0..12}.
+// Row model: {no, name, group, status, found, because, advice, why}
+const GROUPS=[{n:'Ad hileleri',c:'g1',from:1,to:3},{n:'Paket türü',c:'g2',from:4,to:7},{n:'Belge içeriği',c:'g3',from:8,to:11},{n:'Parmak izi',c:'g4',from:12,to:12}];
+const NAMES=['Uzantı içerikle uyuşuyor mu','Çift uzantı var mı','Görünmez ad karakterleri','ZIP / APK / Office ayrımı','APK izinleri','ZIP bombası belirtisi','Zip Slip (tehlikeli yol)','Office makroları','Office dış bağlantıları ve nesneleri',"PDF'de JavaScript ve eylemler",'HTML / SVG etkin içerik','SHA-256 parmak izi'];
+const PASS={2:'Adda <code>.pdf.exe</code> gibi ikinci bir uzantı yok; yalnızca <code>.pdf</code> var.',
+ 3:'Adda yazıyı ters çeviren ya da gözle görünmeyen karakter yok.',
+ 6:'Paketin açılmış boyutu, sıkışmış boyutuna göre makul; şişirilmiş bir paket değil.',
+ 7:'Paket içindeki yollar <code>../</code> ile dışarı çıkmaya çalışmıyor.',
+ 12:'Dosyadan 64 karakterlik parmak izi çıkarıldı. Hiçbir yere gönderilmedi.'};
+const NA={5:'Dosya bir APK değil, o yüzden izinlerine bakılmadı.',6:'Dosya ZIP paketi değil.',7:'Dosya ZIP paketi değil.',
+ 8:'Dosya bir Office belgesi değil, makro aranmadı.',9:'Dosya bir Office belgesi değil.',10:'Dosya bir PDF değil, o yüzden PDF eylemlerine bakılmadı.',11:'Dosya HTML ya da SVG değil.'};
+const SC={
+ risky:{sev:'red',hash:'9f3a…c41e',
+  item:{
+   1:{s:'bad',found:'dosya adı <code>01-rapor.pdf</code> ama ilk baytlar <code>PK</code> (ZIP tabanlı paket).',because:'PDF olduğunu söyleyen ad, içeriğiyle uyuşmuyor. Gerçek bir PDF <code>%PDF</code> ile başlar.',advice:'açma, kaynağı tanımıyorsan sil.'},
+   4:{s:'bad',found:'içinde <code>AndroidManifest.xml</code> ve <code>classes.dex</code> var.',because:'Bu bir belge değil, Android uygulama paketi (APK). Telefona kurulabilir.',advice:'kurma, kimden geldiğini doğrulayamıyorsan sil.'},
+   5:{s:'warn',found:'bu paket hassas izin istiyor: <code>READ_SMS</code>, <code>READ_CONTACTS</code>, <code>CAMERA</code>.',because:'Bir rapor dosyasının mesajlara, kişilere ya da kameraya ihtiyacı olmaz. Kurulursa bunlara erişebilir.',advice:'kurma, izinleri gerekçesiz isteyen uygulamaya güvenme.'},
+   8:{s:'na'},9:{s:'na'},10:{s:'na'},11:{s:'na'}}},
+ clean:{sev:'green',hash:'4be7…0a92',
+  item:{5:{s:'na'},6:{s:'na'},7:{s:'na'},8:{s:'na'},9:{s:'na'},11:{s:'na'}},
+  pass:{1:'İlk baytlar <code>%PDF</code>; dosya adıyla uyuşuyor.',4:'Dosya bir ZIP paketi değil, düz PDF.',10:'PDF içinde JavaScript ya da otomatik çalışan eylem yok.'}}};
+const S={phase:'idle',step:0,sc:'risky',timer:null,open:{}};
+const $=id=>document.getElementById(id);
+function item(i){const sc=SC[S.sc];const it=sc.item[i]||{s:'ok'};
+ const why=it.s==='ok'?((sc.pass&&sc.pass[i])||PASS[i]||''):it.s==='na'?NA[i]:'';
+ return Object.assign({no:i,name:NAMES[i-1],group:GROUPS.findIndex(g=>i>=g.from&&i<=g.to),status:it.s,why},it);}
+const ITEMS=()=>Array.from({length:12},(_,j)=>item(j+1));
+const ICO={
+ ok:'<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 6.3l2.5 2.5L10 3.2" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ bad:'<svg width="12" height="12" viewBox="0 0 12 12"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>',
+ warn:'<svg width="12" height="12" viewBox="0 0 12 12"><path d="M6 2.5v4.2M6 9.3v.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>',
+ na:'<svg width="12" height="12" viewBox="0 0 12 12"><path d="M2.5 6h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>'};
+const LABEL={ok:'Geçti',bad:'Takıldı',warn:'Uyarı',na:'Gerekmedi'};
+function kind(it){ if(S.phase==='done'||it.no<=S.step)return it.status; return it.no===S.step+1&&S.phase==='scanning'?'run':'wait';}
+function chip(k){
+ if(k==='run')return '<span class="chip c-run"><span class="spin"></span>Bakılıyor</span>';
+ if(k==='wait')return '<span class="chip c-wait">Sırada</span>';
+ return '<span class="chip c-'+k+'">'+ICO[k]+LABEL[k]+'</span>';}
+function expBlock(it,k){
+ if(k==='bad'||k==='warn')return '<p><b class="k">Burada şu var:</b> '+it.found+'</p><p><b class="k">Bu yüzden takıldı:</b> '+it.because+'</p><div class="adv"><b class="k">Ne yapmalı:</b> '+it.advice+'</div>';
+ if(k==='ok')return '<p><b class="k">Neden geçti:</b> '+it.why+'</p>';
+ if(k==='na')return '<p><b class="k">Neden gerekmedi:</b> '+it.why+'</p>';
+ return '';}
+function table(){
+ const its=ITEMS();let h='';
+ GROUPS.forEach((g,gi)=>{
+  const mine=its.filter(x=>x.group===gi);const fin=mine.filter(x=>S.phase==='done'||x.no<=S.step);
+  const caught=fin.filter(x=>x.status==='bad').length,warn=fin.filter(x=>x.status==='warn').length;
+  let right=g.from===g.to?'Kontrol '+g.from:'Kontrol '+g.from+'–'+g.to;
+  if(S.phase==='done'&&fin.length===mine.length)right=(caught?caught+' takıldı':warn?'1 uyarı':'temiz')+' · '+right;
+  h+='<div class="grp '+g.c+'"><div class="band"><b>'+g.n+'</b><span>'+right+'</span></div>';
+  mine.forEach(it=>{const k=kind(it);const done=S.phase==='done';
+   const expandable=done&&(k==='bad'||k==='warn'||k==='ok'||k==='na');
+   const open=expandable&&((k==='bad'||k==='warn')?S.open[it.no]!==false:!!S.open[it.no]);
+   h+='<div class="row s-'+k+(open?' open':'')+'" id="row'+it.no+'"><div class="main"'+(expandable?' onclick="tog('+it.no+')"':'')+'><span class="n">'+it.no+'</span><span class="t">'+it.name+'</span>'+chip(k)+(expandable?'<span class="chev"></span>':'<span></span>')+'</div>'+(expandable?'<div class="exp">'+expBlock(it,k)+'</div>':'')+'</div>';});
+  h+='</div>';});
+ return h;}
+function tog(n){const it=item(n);const k=it.status;const cur=(k==='bad'||k==='warn')?S.open[n]!==false:!!S.open[n];S.open[n]=!cur;render(true);}
+function summary(){
+ const its=ITEMS();const bad=its.filter(x=>x.status==='bad').length,warn=its.filter(x=>x.status==='warn').length;
+ const sev=SC[S.sc].sev;
+ const cnt=bad?'12 kontrolden '+bad+"'sinde takıldı"+(warn?', '+warn+"'inde uyarı verdi":''):'12 kontrolden hiçbirinde takılmadı';
+ const T=S.sc==='risky'
+  ?{tag:'Yüksek risk',h:'Bu dosya adının söylediği gibi değil',p:'Adı PDF belgesi gibi duruyor ama içi bir Android uygulama paketi (APK). Belge diye açtırıp telefona uygulama kurdurmak için kullanılabilir. Üstelik rapora gerekmeyen izinler istiyor. Açma, kurma; kimden geldiğini bilmiyorsan sil.'}
+  :{tag:'Takılan yok',h:'Kırmızı bayrak bulunamadı',p:'Dosya adı PDF diyor ve içi de gerçekten PDF. İçinde çalışan program ya da gizli bağlantı çıkmadı. Bu bir virüs taraması değildir; tanımadığın biri gönderdiyse yine dikkatli ol.'};
+ return '<div class="top"><span class="tag">'+T.tag+'</span><span class="cnt">'+cnt+'</span></div><div class="in"><h2>'+T.h+'</h2><p>'+T.p+'</p><div class="hash"><span class="lab">Parmak izi</span><b>'+SC[S.sc].hash+'</b></div><button class="btn ghost" onclick="reset()">Başka dosya seç</button></div>';}
+function render(keep){
+ const idle=S.phase==='idle';const a=$('app');
+ a.classList.toggle('scanning',S.phase==='scanning');
+ $('idle').classList.toggle('hidden',!idle);$('footIdle').classList.toggle('hidden',!idle);
+ $('run').classList.toggle('hidden',idle);
+ if(idle){$('body').scrollTop=0;return;}
+ const done=S.phase==='done';
+ $('prog').classList.toggle('hidden',done);
+ $('progLab').textContent='Kontrol '+Math.min(S.step+1,12)+' / 12 çalışıyor';$('progNum').textContent=S.step+' bitti';
+ $('barFill').style.width=(S.step/12*100)+'%';
+ $('fileSub').textContent=done?'184 KB · tarama bitti':'184 KB · taranıyor';
+ $('sum').className='sum '+SC[S.sc].sev+(done?'':' hidden');
+ if(done&&!keep)$('sum').innerHTML=summary();
+ $('tblHint').textContent=done?'Satıra dokun: ayrıntı':S.step+' / 12';
+ const y=$('body').scrollTop;$('tbl').innerHTML=table();if(keep)$('body').scrollTop=y;
+ if(S.phase==='scanning'){const c=$('row'+Math.min(S.step+1,12)),B=$('body');
+  if(c){const r=c.getBoundingClientRect(),b=B.getBoundingClientRect();if(r.bottom>b.bottom-10)B.scrollTop+=r.bottom-b.bottom+14;}}
+}
+function tick(){S.step++;if(S.step>=12){S.phase='done';S.timer=null;$('body').scrollTop=0;render();return;}render();S.timer=setTimeout(tick,700);}
+function start(){clearTimeout(S.timer);S.sc=document.querySelector('input[name=sc]:checked').value;S.phase='scanning';S.step=0;S.open={};$('body').scrollTop=0;render();S.timer=setTimeout(tick,700);}
+function reset(){clearTimeout(S.timer);S.phase='idle';S.step=0;render();}
+$('pick').onclick=start;$('reset').onclick=reset;
+// Freeze for screenshots: ?state=idle|scan|done&sc=risky|clean&step=N&scroll=PX
+const q=new URLSearchParams(location.search);
+if(q.get('state')){S.sc=q.get('sc')||'risky';document.querySelector('input[value='+S.sc+']').checked=true;
+ if(q.get('state')==='scan'){S.phase='scanning';S.step=+(q.get('step')||5)-1;}
+ if(q.get('state')==='done'){S.phase='done';S.step=12;}
+ document.body.classList.add('static');}
+render();
+if(q.get('scroll'))$('body').scrollTop=+q.get('scroll');
+</script>
+</body></html>

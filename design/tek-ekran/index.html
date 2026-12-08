@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="tr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DosyaRöntgen - tek ekran</title>
+<style>
+:root{--paper:#F3F1EC;--card:#fff;--ink:#15222C;--dim:#5C6973;--line:#DEDAD1;--soft:#ECE9E2;
+--film:#0F1C26;--film2:#1A2C3A;--bone:#CFE6EC;--bone-dim:#8FA9B3;--scan:#E8A53A;--film-line:#2D4454;
+--red:#B3301E;--red-bg:#F8E5E0;--amber:#A8700A;--amber-bg:#FAEFD3;--calm:#2B6A7F;--calm-bg:#DFEDF1;
+--green:#2F7A4B;--green-bg:#E1F0E6;--ok-soft:#6F8F7C;
+--sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+--mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.4 var(--sans);color:var(--ink);background:#d9d6cf;-webkit-font-smoothing:antialiased;display:flex;justify-content:center;align-items:flex-start;gap:28px;padding:24px}
+.dev{width:170px;font:12px/1.4 var(--mono);color:var(--dim);padding-top:8px}
+.dev b{display:block;margin-bottom:8px;letter-spacing:.9px;text-transform:uppercase}
+.dev label{display:block;margin:4px 0;color:var(--ink)}
+.dev button{margin-top:10px;font:inherit;padding:6px 10px;border:1px solid var(--dim);background:#fff;border-radius:8px}
+.screen{width:390px;height:844px;background:var(--paper);position:relative;overflow:hidden;display:flex;flex-direction:column;border-radius:44px;box-shadow:0 10px 40px rgba(0,0,0,.25);padding-top:44px}
+.lab{font:600 11px/1 var(--mono);letter-spacing:.9px;text-transform:uppercase;color:var(--dim)}
+.pad{padding:0 20px}
+/* header */
+.top{display:flex;align-items:center;justify-content:space-between;height:28px;margin-bottom:12px}
+.brand{font-weight:750;font-size:17px;letter-spacing:-.2px}
+.off{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:650;background:var(--calm-bg);color:var(--calm)}
+/* idle */
+.hero{flex:1;display:flex;flex-direction:column;justify-content:center;padding-bottom:60px}
+.hero h1{font-size:30px;line-height:1.15;letter-spacing:-.6px;font-weight:750;margin:22px 0 10px}
+.hero p{color:var(--dim);font-size:15px;line-height:1.5;max-width:300px}
+.film-ico{width:112px;height:136px;background:var(--film);border-radius:16px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.btn{height:54px;border-radius:16px;border:0;font:700 16px var(--sans);display:flex;align-items:center;justify-content:center;gap:10px;width:100%}
+.btn.accent{background:var(--scan);color:#1B1304}
+.btn.ghost{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.facts{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:650;background:var(--soft)}
+.foot{flex:none;padding:12px 20px 30px}
+.note{font-size:12px;color:var(--dim);text-align:center;margin-top:12px}
+/* file card */
+.file{background:var(--film);border-radius:16px;display:flex;align-items:center;gap:14px;padding:8px 12px;color:var(--bone);flex:none}
+.file .thumb{width:36px;height:44px;border-radius:8px;background:var(--film2);border:1px solid var(--film-line);position:relative;overflow:hidden;flex:none}
+.file .thumb svg{position:absolute;inset:0;margin:auto}
+.scanline{position:absolute;left:0;right:0;height:2px;background:var(--scan);box-shadow:0 0 8px 1px rgba(232,165,58,.7);animation:sweep 1.4s ease-in-out infinite alternate}
+.done .scanline,.static .scanline{display:none}
+@keyframes sweep{from{top:4px}to{top:calc(100% - 6px)}}
+.file .nm{font:600 15px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.file .sub{font-size:12px;color:var(--bone-dim);margin-top:3px}
+.file .meta{min-width:0}
+/* progress */
+.prog{flex:none;margin:12px 0 4px}
+.prog .row{display:flex;justify-content:space-between;margin-bottom:6px}
+.bar{height:4px;border-radius:4px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--scan);width:0;transition:width .35s ease}
+.done .bar i{background:var(--ink)}
+/* list */
+.list{flex:1;min-height:0;overflow-y:auto;margin:6px 0 0;padding:0 20px 8px;scrollbar-width:none}
+.list::-webkit-scrollbar{display:none}
+.item{display:flex;gap:10px;padding:4px 10px;border-radius:12px;align-items:flex-start;border:1px solid transparent;transition:background .2s}
+.item .n{font:600 12px/22px var(--mono);width:18px;color:var(--dim);text-align:right;flex:none}
+.item .st{width:22px;height:22px;flex:none;display:flex;align-items:center;justify-content:center}
+.item .tx{flex:1;min-width:0}
+.item .tx.na{display:flex;flex-wrap:wrap;column-gap:8px;align-items:baseline}.item .tag{font-size:11.5px;line-height:22px;color:var(--ok-soft);font-weight:600;margin-left:auto}
+.legend{font-size:11.5px;color:var(--dim);padding:6px 10px 0}
+.item .t{font-size:14px;line-height:22px;font-weight:550}
+.item .r{font-size:12.5px;line-height:17px;margin-top:1px}
+.s-wait .t{color:#7c868e;font-weight:450}
+.s-wait .n{color:#a5adb3}
+.s-run{background:var(--card);border-color:var(--scan);box-shadow:0 1px 0 rgba(232,165,58,.4)}
+.s-run .n{color:#8a5a00}
+.s-ok .r{color:var(--green)}
+.s-na .t{color:#5f7566;font-weight:500}.s-na .r{color:var(--ok-soft)}
+.s-bad{background:var(--red-bg)}
+.s-bad .t{color:var(--red);font-weight:700}.s-bad .r{color:#7d2214}
+.spin{width:16px;height:16px;border-radius:50%;border:2.5px solid #f0d9ad;border-top-color:var(--scan);animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.dotw{width:10px;height:10px;border-radius:50%;border:1.5px solid #b9bfc4}
+/* report */
+.report{flex:none;margin:10px 20px 0;border-radius:16px;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-left-width:5px}
+.report.red{border-left-color:var(--red)}.report.green{border-left-color:var(--green)}.report.amber{border-left-color:var(--amber)}
+.report h2{font-size:16px;font-weight:750;margin:7px 0 6px;letter-spacing:-.2px}
+.report p{margin-top:8px;font-size:13.5px;line-height:1.42;color:#27343e}
+.pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:700}
+.pill.red{background:var(--red-bg);color:var(--red)}.pill.green{background:var(--green-bg);color:var(--green)}
+.hash{margin-top:9px;display:flex;align-items:center;gap:8px;font:12px var(--mono);color:var(--dim)}
+.hash b{color:var(--ink);font-weight:600}
+.static .dev{display:none}body.static{padding:0;background:#d9d6cf}.screen{flex:none}
+.done .prog{display:none}
+.hidden{display:none!important}
+.foot.two{padding:8px 20px 22px}
+.btn.sm{height:48px;font-size:15px}
+</style></head>
+<body>
+<div class="dev">
+<b>Geliştirici</b>
+<label><input type="radio" name="sc" value="risky" checked> Riskli dosya</label>
+<label><input type="radio" name="sc" value="clean"> Temiz dosya</label>
+<button id="reset">Başa dön</button>
+</div>
+
+<div class="screen" id="app" data-phase="idle">
+  <div class="pad top">
+    <div class="brand">DosyaRöntgen</div>
+    <span class="off">Cihazda çalışır</span>
+  </div>
+
+  <!-- IDLE -->
+  <div class="pad hero" id="idle">
+    <div class="film-ico"><div class="scanline"></div>
+      <svg width="46" height="56" viewBox="0 0 46 56" fill="none"><path d="M3 3h28l12 12v38H3z" stroke="#CFE6EC" stroke-width="2.5" stroke-linejoin="round"/><path d="M31 3v12h12" stroke="#CFE6EC" stroke-width="2.5" stroke-linejoin="round"/><path d="M11 30h24M11 38h24M11 46h14" stroke="#8FA9B3" stroke-width="2.5" stroke-linecap="round"/></svg>
+    </div>
+    <h1>Açmadan önce<br>içine bak.</h1>
+    <p>Dosyanın adına değil, gerçekte ne olduğuna bakarız. Hiçbir şey yüklenmez, internet gerekmez.</p>
+    <div class="facts"><span class="chip">12 kontrol</span><span class="chip">İnternet kullanılmıyor</span></div>
+  </div>
+
+  <!-- RUN / DONE -->
+  <div class="pad hidden" id="fileWrap" style="flex:none">
+    <div class="file">
+      <div class="thumb"><div class="scanline"></div>
+        <svg width="26" height="32" viewBox="0 0 46 56" fill="none"><path d="M3 3h28l12 12v38H3z" stroke="#CFE6EC" stroke-width="3" stroke-linejoin="round"/><path d="M11 30h24M11 38h24M11 46h14" stroke="#8FA9B3" stroke-width="3" stroke-linecap="round"/></svg>
+      </div>
+      <div class="meta"><div class="nm">01-rapor.pdf</div><div class="sub" id="fileSub">184 KB · seçildi</div></div>
+    </div>
+    <div class="prog" id="prog"><div class="row"><span class="lab" id="progLab">Kontroller</span><span class="lab" id="progNum">0 / 12</span></div><div class="bar"><i id="barFill"></i></div></div>
+  </div>
+
+  <div class="report hidden" id="report"></div>
+
+  <div class="list hidden" id="list"></div>
+
+  <div class="foot" id="footIdle">
+    <button class="btn accent" id="pick">Dosya seç</button>
+    <div class="note">Dosya telefonundan çıkmaz. Antivirüs değildir.</div>
+  </div>
+  <div class="foot two hidden" id="footDone">
+    <button class="btn ghost sm" id="again">Başka dosya seç</button>
+  </div>
+</div>
+
+<script>
+// One state object drives everything: phase idle | scanning | done, step 0..12.
+const CHECKS=[
+ 'Uzantı içerikle uyuşuyor mu','Çift uzantı var mı','Görünmez ad karakterleri','ZIP / APK / Office ayrımı',
+ 'APK izinleri','ZIP bombası belirtisi','Zip Slip (tehlikeli yol)','Office makroları',
+ 'Office dış bağlantıları ve nesneleri',"PDF'de JavaScript ve eylemler",'HTML / SVG etkin içerik','SHA-256 parmak izi'];
+const NA='Bu dosya türü için gerekmiyor';
+const SCEN={
+ risky:{bad:{1:'Adı PDF diyor ama içi çalıştırılabilir program',4:'İçi PDF değil, bir Android paketi (APK)'},
+        na:[8,9,10,11], ok:{},
+        hash:'9f3a…c41e', sev:'red'},
+ clean:{bad:{}, na:[5,6,7,8,9,11], ok:{}, hash:'4be7…0a92', sev:'green'}};
+const REPORT={
+ risky:{pill:'Yüksek risk',t:'Bu dosya göründüğü gibi değil',
+  p:'Adı PDF belgesi gibi, ama içi bir uygulama paketi. Belge diye açtırıp telefona kurdurmak için kullanılabilir. Açma; kimden geldiğini doğrulamadan kurma.'},
+ clean:{pill:'Sorun bulunmadı',t:'Bu kontrollerde sorun bulunmadı',
+  p:'Bu gerçekten bir PDF belgesi; adı ile içi uyuşuyor. İçinde gizli program ya da bağlantı çıkmadı. Bu yalnızca 12 kontrolün sonucudur; tanımadığın biri gönderdiyse yine dikkatli ol.'}};
+const S={phase:'idle',step:0,sc:'risky',timer:null};
+const $=id=>document.getElementById(id);
+const ICON={
+ ok:'<svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#2F7A4B"/><path d="M6.5 11.5l3 3 6-6.5" stroke="#fff" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ na:'<svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#DCE8E0"/><path d="M6.5 11.5l3 3 6-6.5" stroke="#6F8F7C" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ bad:'<svg width="22" height="22" viewBox="0 0 22 22"><circle cx="11" cy="11" r="10" fill="#B3301E"/><path d="M11 6v6.5M11 15.3v.2" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/></svg>',
+ run:'<div class="spin"></div>',wait:'<div class="dotw"></div>'};
+// Result of check i (1-based) once it has finished.
+function result(i){const s=SCEN[S.sc];
+ if(s.bad[i])return{k:'bad',r:s.bad[i]};
+ if(s.na.includes(i))return{k:'na',r:NA};
+ return{k:'ok',r:s.ok[i]||''};}
+function kindOf(i){ if(S.phase==='idle')return 'wait'; if(i<=S.step)return result(i).k; if(i===S.step+1&&S.phase==='scanning')return 'run'; return 'wait';}
+function render(){
+ const a=$('app'),sc=S.phase!=='idle';
+ a.dataset.phase=S.phase;a.classList.toggle('done',S.phase==='done');
+ $('idle').classList.toggle('hidden',sc);$('footIdle').classList.toggle('hidden',sc);
+ $('fileWrap').classList.toggle('hidden',!sc);$('list').classList.toggle('hidden',!sc);
+ $('footDone').classList.toggle('hidden',S.phase!=='done');
+ $('report').classList.toggle('hidden',S.phase!=='done');
+ $('prog').classList.toggle('hidden',false);
+ $('progNum').textContent=S.step+' / 12';
+ $('progLab').textContent=S.phase==='done'?'Kontroller tamamlandı':'Kontrol '+Math.min(S.step+1,12)+' çalışıyor';
+ $('barFill').style.width=(S.step/12*100)+'%';
+ $('fileSub').textContent=S.phase==='done'?'184 KB · tarama bitti':'184 KB · taranıyor';
+ if(S.phase==='done'){const r=REPORT[S.sc],sev=SCEN[S.sc].sev;
+  $('report').className='report '+sev;
+  $('report').innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><span class="pill '+sev+'">'+r.pill+'</span><span class="hash" style="margin:0"><span class="lab">Parmak izi</span><b>'+SCEN[S.sc].hash+'</b></span></div><p>'+r.p+'</p>';}
+ let h='';
+ for(let i=1;i<=12;i++){const k=kindOf(i);let r='';
+  if(k==='bad')r='<div class="r">'+result(i).r+'</div>';
+  if(k==='na')r='<span class="tag">gerekmiyor</span>';
+  h+='<div class="item s-'+k+'" id="row'+i+'"><span class="n">'+i+'</span><span class="st">'+ICON[k]+'</span><div class="tx'+(k==='na'?' na':'')+'"><div class="t">'+CHECKS[i-1]+'</div>'+r+'</div></div>';}
+ if(S.phase!=='idle'&&S.step>=4&&[...Array(12)].some((_,j)=>kindOf(j+1)==='na'))h+='<div class="legend">Gerekmiyor: '+NA+'.</div>';
+ $('list').innerHTML=h;
+ const cur=$('row'+Math.min(S.step+1,12));
+ if(S.phase==='scanning'&&cur){const L=$('list');if(cur.offsetTop+cur.offsetHeight>L.scrollTop+L.clientHeight)L.scrollTop=cur.offsetTop-L.clientHeight+cur.offsetHeight+8;}
+}
+function tick(){S.step++;if(S.step>=12){S.phase='done';S.timer=null;render();return;}render();S.timer=setTimeout(tick,700);}
+function start(){clearTimeout(S.timer);S.phase='scanning';S.step=0;S.sc=document.querySelector('input[name=sc]:checked').value;render();S.timer=setTimeout(tick,700);}
+function reset(){clearTimeout(S.timer);S.phase='idle';S.step=0;render();}
+$('pick').onclick=start;$('again').onclick=reset;$('reset').onclick=reset;
+// Freeze states for screenshots: ?state=idle|scan|done&sc=risky|clean&step=5
+const q=new URLSearchParams(location.search);
+if(q.get('state')){S.sc=q.get('sc')||'risky';document.querySelector('input[value='+S.sc+']').checked=true;
+ if(q.get('state')==='scan'){S.phase='scanning';S.step=+(q.get('step')||5)-1;}
+ if(q.get('state')==='done'){S.phase='done';S.step=12;}
+ document.body.classList.add('static');}
+render();
+</script>
+</body></html>
