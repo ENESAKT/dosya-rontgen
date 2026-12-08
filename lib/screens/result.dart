@@ -683,9 +683,6 @@ String _falseAlarm(Finding f) {
   if (id.startsWith('html') || id.startsWith('svg')) {
     return 'Bazı meşru web uygulamaları da Blob ile dosya kaydeder. Üçü birden (büyük base64 + Blob + indirme) görülünce bayrak çekeriz.';
   }
-  if (id.startsWith('iso')) {
-    return 'Evet, Linux kurulum dosyaları da ISO\'dur. Bu yüzden karar "Kırmızı bayrak" değil, "Dikkat".';
-  }
   if (id.startsWith('apk')) {
     return 'Bazı meşru uygulamalar da bu izinleri ister; ama bu izinlerin bir araya gelmesi kötü amaçlı yazılımlarda sık görülür.';
   }
@@ -923,13 +920,6 @@ class _EvidenceSheet extends StatelessWidget {
             ]),
           ]);
         }
-      }
-      if (id == 'iso.disk_image' && e.offset != null) {
-        blocks.add(
-          InfoNote(
-            'ISO 9660 imzası "CD001" ofset 0x${e.offset!.toRadixString(16).toUpperCase()} adresinde bulundu.',
-          ),
-        );
       }
     }
 

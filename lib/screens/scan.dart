@@ -47,8 +47,6 @@ class _ScanningState extends ConsumerState<ScanningScreen>
           context.pushReplacement('/hata/okunamadi');
         case ScanError.tooBig:
           context.pushReplacement('/hata/buyuk');
-        case ScanError.encrypted:
-          context.pushReplacement('/hata/sifreli');
         case ScanError.unknown:
           context.pushReplacement('/hata/bilinmeyen');
         case null:

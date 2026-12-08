@@ -118,7 +118,8 @@ List<OleEntry>? parseOle2(FileSource src) {
   return out;
 }
 
-List<Finding> ole2Findings(FileSource src, List<OleEntry>? entries) {
+/// Checks 8 and 9 for old Office files: macro storage and embedded objects.
+List<Finding> checkOle2(List<OleEntry>? entries) {
   final out = <Finding>[];
   if (entries == null) return out;
   String lower(String s) => s.toLowerCase();

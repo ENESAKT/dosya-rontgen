@@ -174,12 +174,6 @@ class ErrorScreen extends ConsumerWidget {
         S.errBigBody,
         C.amber,
       ),
-      'sifreli' => (
-        Icons.lock_outline_rounded,
-        S.errEncTitle,
-        S.errEncBody,
-        C.amber,
-      ),
       'bilinmeyen' => (
         Icons.help_outline_rounded,
         S.errUnkTitle,

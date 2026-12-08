@@ -9,7 +9,8 @@ import 'verdict.dart';
 
 const int _maxSniff = 2 * 1024 * 1024;
 
-List<Finding> htmlFindings(FileSource src, {required bool isSvg}) {
+/// Check 11: active content in HTML / SVG (smuggling, scripts, hidden redirects).
+List<Finding> checkHtml(FileSource src, {required bool isSvg}) {
   final bytes = src.read(0, _maxSniff);
   final text = utf8.decode(bytes, allowMalformed: true);
   final low = text.toLowerCase();

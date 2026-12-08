@@ -17,7 +17,7 @@ import 'models.dart';
 
 const deepScanLimit = 256 * 1024 * 1024;
 
-enum ScanError { unreadable, tooBig, encrypted, unknown }
+enum ScanError { unreadable, tooBig, unknown }
 
 class ScanState {
   const ScanState({
@@ -128,9 +128,7 @@ class ScanController extends Notifier<ScanState> {
 
   void _finish(ScanResult r) {
     final ScanError? err;
-    if (r.hasFinding('zip.encrypted') && r.allEncrypted) {
-      err = ScanError.encrypted;
-    } else if (r.realTypeId == 'unknown' || r.realTypeId == 'empty') {
+    if (r.realTypeId == 'unknown' || r.realTypeId == 'empty') {
       err = ScanError.unknown;
     } else {
       err = null;
@@ -225,7 +223,6 @@ Future<void> _worker(List<Object> args) async {
     await _pace();
 
     final entries = <ScanEntry>[];
-    var allEnc = false;
     if (zl != null) {
       final byPath = <String, String>{};
       for (final f in report.findings) {
@@ -243,8 +240,6 @@ Future<void> _worker(List<Object> args) async {
           ),
         );
       }
-      final files = zl.entries.where((e) => !e.isDirectory).toList();
-      allEnc = files.isNotEmpty && files.every((e) => e.encrypted);
     }
     final result = ScanResult(
       displayName: name,
@@ -264,7 +259,6 @@ Future<void> _worker(List<Object> args) async {
       zipTotal: zl?.totalUncompressed,
       permissions: report.apk?.permissions ?? const [],
       packageName: report.apk?.packageName,
-      allEncrypted: allEnc,
     );
     send.send({'t': 'done', 'result': result.toJson()});
   } catch (_) {

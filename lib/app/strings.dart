@@ -216,9 +216,6 @@ class S {
   static const errBigTitle = 'Dosya çok büyük';
   static const errBigBody =
       'Derin tarama sınırımız 256 MB. Yine de ilk baytlara bakarak türünü çıkardık; parmak izi hesaplanmadı.';
-  static const errEncTitle = 'Arşiv şifreli';
-  static const errEncBody =
-      'İçindekileri göremedik. Şifre arşivin içini tarayıcılardan saklar; bu tek başına kırmızı bayrak değildir ama dikkat çekicidir.';
   static const errUnkTitle = 'Bu dosya türünü tanımıyoruz';
   static const errUnkBody =
       'Başlığına baktık ama tablomuzdaki hiçbir imzayla eşleşmedi. Bu, dosyanın zararsız ya da zararlı olduğu anlamına gelmez.';

@@ -1,9 +1,32 @@
-/// File name tricks: RTLO, double extension, whitespace padding.
+/// Checks on the file NAME (not the content): double extension and invisible characters.
 library;
 
 import 'verdict.dart';
-import 'zip_listing.dart' show docExts, execExts;
 
+// ---------------------------------------------------------------- extensions
+
+/// Extensions that look like harmless documents.
+const docExts = {
+  'pdf', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', //
+  'jpg', 'jpeg', 'png', 'gif', 'txt', 'rtf', 'mp3', 'mp4', 'zip',
+};
+
+/// Extensions that run code when opened.
+const execExts = {
+  'exe', 'scr', 'bat', 'cmd', 'js', 'jse', 'vbs', 'vbe', 'wsf', 'lnk', //
+  'apk', 'msi', 'jar', 'hta', 'ps1', 'com', 'pif', 'cpl', 'dll', 'sh',
+};
+
+/// Last extension in lower case: "a.b.PDF" -> "pdf". Empty when there is none.
+String extOf(String name) {
+  final base = name.split(RegExp(r'[\\/]')).last;
+  final i = base.lastIndexOf('.');
+  return i < 0 ? '' : base.substring(i + 1).toLowerCase();
+}
+
+// ---------------------------------------------------------------- invisible characters
+
+/// Bidi (text direction) control characters. RLO (U+202E) reverses the text after it.
 const _bidiNames = <int, String>{
   0x202A: 'LRE',
   0x202B: 'RLE',
@@ -16,8 +39,10 @@ const _bidiNames = <int, String>{
   0x2069: 'PDI',
 };
 
+/// Characters with zero width: they cannot be seen at all.
 bool _isZeroWidth(int c) => (c >= 0x200B && c <= 0x200F) || c == 0xFEFF;
 
+/// Characters that look like a space.
 bool _isPadding(int c) =>
     c == 0x20 ||
     c == 0xA0 ||
@@ -42,22 +67,20 @@ String revealName(String name) {
   return sb.toString();
 }
 
-/// Approximates how a bidi-aware UI would draw the name when an RLO is present:
+/// Approximates how a bidi-aware screen draws the name when an RLO is present:
 /// the text after the last U+202E is shown reversed.
 String visualName(String name) {
   final i = name.lastIndexOf('\u202E');
   if (i < 0) return name;
-  final tail = name
-      .substring(i + 1)
-      .replaceAll(RegExp(r'[\u202A-\u202E\u2066-\u2069]'), '');
+  final bidi = RegExp(r'[\u202A-\u202E\u2066-\u2069]');
+  final tail = name.substring(i + 1).replaceAll(bidi, '');
   final reversed = String.fromCharCodes(tail.runes.toList().reversed);
-  return name
-          .substring(0, i)
-          .replaceAll(RegExp(r'[\u202A-\u202E\u2066-\u2069]'), '') +
-      reversed;
+  return name.substring(0, i).replaceAll(bidi, '') + reversed;
 }
 
-List<Finding> filenameFindings(String name) {
+/// Check 3: invisible name characters: bidi control (`name.bidi`),
+/// zero-width (`name.zero_width`) and long runs of spaces (`name.padding`).
+List<Finding> checkInvisibleNameChars(String name) {
   final out = <Finding>[];
   final runes = name.runes.toList();
 
@@ -80,71 +103,95 @@ List<Finding> filenameFindings(String name) {
       ),
     );
   }
-  final zw = runes.indexWhere(_isZeroWidth);
-  if (zw >= 0) {
+
+  final zeroAt = runes.indexWhere(_isZeroWidth);
+  if (zeroAt >= 0) {
     out.add(
       Finding(
         id: 'name.zero_width',
         severity: Severity.medium,
         titleTr: 'Dosya adında görünmez karakter',
         reasonTr:
-            'Adın içinde gözle görülmeyen bir karakter var (${revealName(String.fromCharCode(runes[zw]))}); adı olduğundan farklı göstermek için kullanılır.',
+            'Adın içinde gözle görülmeyen bir karakter var (${revealName(String.fromCharCode(runes[zeroAt]))}); adı olduğundan farklı göstermek için kullanılır.',
         evidence: Evidence(
-          offset: zw,
-          bytesHex: 'U+${runes[zw].toRadixString(16).toUpperCase()}',
+          offset: zeroAt,
+          bytesHex: 'U+${runes[zeroAt].toRadixString(16).toUpperCase()}',
         ),
       ),
     );
   }
 
-  final clean = String.fromCharCodes(
-    runes.where((c) => !_bidiNames.containsKey(c) && !_isZeroWidth(c)),
-  );
-  final parts = clean.toLowerCase().split('.');
-  if (parts.length >= 3 &&
-      docExts.contains(parts[parts.length - 2].trim()) &&
-      execExts.contains(parts.last.trim())) {
-    out.add(
-      Finding(
-        id: 'name.double_ext',
-        severity: Severity.high,
-        titleTr: 'Çift uzantı',
-        reasonTr:
-            '"$name" belge uzantısı (.${parts[parts.length - 2].trim()}) ile başlayıp çalıştırılabilir uzantıyla (.${parts.last.trim()}) bitiyor.',
-        evidence: Evidence(
-          offset: clean.toLowerCase().lastIndexOf(
-            '.${parts[parts.length - 2]}',
-          ),
-          bytesHex: name,
-        ),
-      ),
-    );
-  }
-
+  // Padding: 20 or more spaces in a row, or a name longer than 100 characters.
   var run = 0;
-  var padAt = -1;
-  var best = 0;
+  var runStart = 0;
+  var longestRun = 0;
+  var longestStart = 0;
   for (var i = 0; i < runes.length; i++) {
-    if (_isPadding(runes[i])) {
-      if (run == 0) padAt = i;
-      run++;
-      if (run > best) best = run;
-    } else {
+    if (!_isPadding(runes[i])) {
       run = 0;
+      continue;
+    }
+    if (run == 0) runStart = i;
+    run++;
+    if (run > longestRun) {
+      longestRun = run;
+      longestStart = runStart;
     }
   }
-  if (best >= 20 || runes.length > 100) {
+  if (longestRun >= 20 || runes.length > 100) {
     out.add(
       Finding(
         id: 'name.padding',
         severity: Severity.medium,
         titleTr: 'Ad boşluklarla uzatılmış',
-        reasonTr: best >= 20
-            ? 'Uzantıdan önce $best ardışık boşluk var; gerçek uzantı ekranda kesilip gizlenebilir.'
+        reasonTr: longestRun >= 20
+            ? 'Uzantıdan önce $longestRun ardışık boşluk var; gerçek uzantı ekranda kesilip gizlenebilir.'
             : 'Dosya adı ${runes.length} karakter; gerçek uzantı ekranda kesilip gizlenebilir.',
-        evidence: Evidence(offset: padAt < 0 ? 0 : padAt),
+        evidence: Evidence(offset: longestRun >= 20 ? longestStart : 0),
       ),
     );
   }
   return out;
+}
+
+// ---------------------------------------------------------------- double extension
+
+/// Name without the invisible bidi / zero-width characters, in lower case.
+String _cleanName(String name) => String.fromCharCodes(
+  name.runes.where((c) => !_bidiNames.containsKey(c) && !_isZeroWidth(c)),
+).toLowerCase();
+
+/// For "invoice.pdf.exe" returns the two parts ("pdf", "exe"); null when the name
+/// is not "document extension + program extension".
+({String doc, String exec})? _doubleExtensionOf(String name) {
+  final base = _cleanName(name).split(RegExp(r'[\\/]')).last;
+  final parts = base.split('.');
+  if (parts.length < 3) return null;
+  final doc = parts[parts.length - 2].trim();
+  final exec = parts.last.trim();
+  if (docExts.contains(doc) && execExts.contains(exec)) {
+    return (doc: doc, exec: exec);
+  }
+  return null;
+}
+
+bool isDoubleExtension(String name) => _doubleExtensionOf(name) != null;
+
+/// Check 2: double extension, e.g. "invoice.pdf.exe".
+List<Finding> checkDoubleExtension(String name) {
+  final parts = _doubleExtensionOf(name);
+  if (parts == null) return [];
+  return [
+    Finding(
+      id: 'name.double_ext',
+      severity: Severity.high,
+      titleTr: 'Çift uzantı',
+      reasonTr:
+          '"$name" belge uzantısı (.${parts.doc}) ile başlayıp çalıştırılabilir uzantıyla (.${parts.exec}) bitiyor.',
+      evidence: Evidence(
+        offset: _cleanName(name).lastIndexOf('.${parts.doc}'),
+        bytesHex: name,
+      ),
+    ),
+  ];
 }

@@ -34,7 +34,6 @@ class ScanResult {
     this.zipTotal,
     this.permissions = const [],
     this.packageName,
-    this.allEncrypted = false,
     this.hashed = true,
   });
 
@@ -51,7 +50,6 @@ class ScanResult {
   final int? zipTotal;
   final List<String> permissions;
   final String? packageName;
-  final bool allEncrypted;
   final bool hashed;
 
   bool hasFinding(String prefix) =>
@@ -94,7 +92,6 @@ class ScanResult {
       'ztotal': zipTotal,
       'perms': permissions,
       'pkg': packageName,
-      'allEnc': allEncrypted,
     },
   };
 
@@ -131,7 +128,6 @@ class ScanResult {
       for (final p in ((j['perms'] as List?) ?? const [])) p as String,
     ],
     packageName: j['pkg'] as String?,
-    allEncrypted: (j['allEnc'] as bool?) ?? false,
   );
 }
 
@@ -165,9 +161,6 @@ const typeShort = {
   'unknown': '?',
   'empty': 'BOŞ',
   'jpeg': 'JPEG',
-  'macho': 'MACH-O',
-  'cafebabe': 'CLASS',
-  'script': 'BETİK',
 };
 
 String shortType(String id) => typeShort[id] ?? id.toUpperCase();

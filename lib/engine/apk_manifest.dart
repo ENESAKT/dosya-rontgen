@@ -13,18 +13,9 @@ import 'dart:typed_data';
 import 'verdict.dart';
 
 class ApkManifestInfo {
-  ApkManifestInfo({
-    this.packageName,
-    this.permissions = const [],
-    this.debuggable = false,
-    this.activityCount = 0,
-    this.serviceCount = 0,
-  });
+  ApkManifestInfo({this.packageName, this.permissions = const []});
   final String? packageName;
   final List<String> permissions;
-  final bool debuggable;
-  final int activityCount;
-  final int serviceCount;
 }
 
 int _u16(Uint8List b, int o) => b[o] | (b[o + 1] << 8);
@@ -88,9 +79,6 @@ ApkManifestInfo? parseAxml(Uint8List b) {
   var pool = <String>[];
   String? pkg;
   final perms = <String>[];
-  var debuggable = false;
-  var activities = 0;
-  var services = 0;
   var p = _u16(b, 2);
   while (p + 8 <= b.length) {
     final type = _u16(b, p);
@@ -128,24 +116,12 @@ ApkManifestInfo? parseAxml(Uint8List b) {
         case 'uses-permission' || 'uses-permission-sdk-23':
           final n = attrValue('name');
           if (n != null) perms.add(n);
-        case 'application':
-          debuggable = attrValue('debuggable') == 'true';
-        case 'activity' || 'activity-alias':
-          activities++;
-        case 'service':
-          services++;
       }
     }
     p += size;
   }
   if (pool.isEmpty) return null;
-  return ApkManifestInfo(
-    packageName: pkg,
-    permissions: perms,
-    debuggable: debuggable,
-    activityCount: activities,
-    serviceCount: services,
-  );
+  return ApkManifestInfo(packageName: pkg, permissions: perms);
 }
 
 const _risky = {
@@ -159,7 +135,11 @@ const _risky = {
   'android.permission.READ_CALL_LOG',
 };
 
-List<Finding> apkFindings(ApkManifestInfo? info, {String? manifestPath}) {
+/// Check 5: APK permissions. Several dangerous ones together are `high`, one is `medium`.
+List<Finding> checkApkPermissions(
+  ApkManifestInfo? info, {
+  String? manifestPath,
+}) {
   final out = <Finding>[];
   if (info == null) {
     out.add(

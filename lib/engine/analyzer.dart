@@ -1,8 +1,19 @@
-/// Orchestrates every check. Static analysis only: the file is never opened,
+/// Runs the 12 checks in order. Static analysis only: the file is never opened,
 /// rendered, executed or extracted, and nothing leaves the device.
+///
+///  1 extension vs content      (type.mismatch, file.executable)  here
+///  2 double extension          (name.double_ext, zip.double_ext)  filename_tricks / zip_checks
+///  3 invisible name characters (name.bidi, name.zero_width, name.padding)  filename_tricks
+///  4 ZIP / APK / Office        (decided here, see _classifyZip)
+///  5 APK permissions           (apk.*)  apk_manifest
+///  6 ZIP bomb                  (zip.bomb)  zip_checks
+///  7 Zip Slip                  (zip.slip)  zip_checks
+///  8 Office macros             (ooxml.*, ole2.*)  ooxml / ole2
+///  9 Office external content   (ooxml.*, ole2.*)  ooxml / ole2
+/// 10 PDF JavaScript / actions  (pdf.*)  pdf_scan
+/// 11 HTML / SVG active content (html.*, svg.script)  html_scan
+/// 12 SHA-256 fingerprint       (hashes)  hashes
 library;
-
-import 'dart:convert';
 
 import 'apk_manifest.dart';
 import 'filename_tricks.dart';
@@ -14,6 +25,7 @@ import 'pdf_scan.dart';
 import 'signatures.dart';
 import 'source.dart';
 import 'verdict.dart';
+import 'zip_checks.dart';
 import 'zip_listing.dart';
 
 class AnalysisReport {
@@ -40,34 +52,6 @@ class AnalysisReport {
   List<Finding> get findings => verdict.findings;
 }
 
-const _dangerousTypes = {
-  'pe',
-  'elf',
-  'macho',
-  'dex',
-  'apk',
-  'lnk',
-  'jar',
-  'class',
-};
-
-String _categoryOf(String id) {
-  switch (id) {
-    case 'png' || 'jpeg' || 'gif' || 'webp' || 'svg':
-      return 'image';
-    case 'pdf' || 'ooxml' || 'ole2' || 'rtf':
-      return 'document';
-    case 'zip' || 'rar' || '7z' || 'gzip' || 'bzip2' || 'tar':
-      return 'archive';
-    case 'text' || 'html' || 'script':
-      return 'text';
-    case 'mp3' || 'mp4':
-      return 'media';
-    default:
-      return id;
-  }
-}
-
 /// Analyses [src]. [displayName] is the name as the sender app reports it (it may contain tricks).
 AnalysisReport analyze(
   FileSource src, {
@@ -75,171 +59,63 @@ AnalysisReport analyze(
   bool withHashes = true,
 }) {
   final findings = <Finding>[];
+
+  // Extension without the invisible characters, so the tricks cannot fool the comparison.
   final ext = extOf(
     displayName.replaceAll(
       RegExp(r'[\u202A-\u202E\u2066-\u2069\u200B-\u200F\uFEFF]'),
       '',
     ),
   );
-  findings.addAll(filenameFindings(displayName));
 
+  // Checks 2 and 3: the name itself.
+  findings.addAll(checkDoubleExtension(displayName));
+  findings.addAll(checkInvisibleNameChars(displayName));
+
+  // The real type, from the first bytes.
   final match = detectType(src);
   var typeId = match.id;
   var label = match.labelTr;
   ApkManifestInfo? apkInfo;
 
-  // EICAR is a standard antivirus test string: report it loudly and honestly.
-  final head = src.read(0, 128);
-  if (utf8
-      .decode(head, allowMalformed: true)
-      .contains(
-        r'X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-ANTIVIRUS-TEST-FILE!$H+H*',
-      )) {
-    findings.add(
-      const Finding(
-        id: 'eicar',
-        severity: Severity.high,
-        titleTr: 'EICAR test dizesi',
-        reasonTr: 'Bu, antivirüs yazılımlarını denemek için kullanılan standart bir test dosyasıdır; zararlı değildir ama tarayıcılar bunu virüs olarak işaretler.',
-        evidence: Evidence(offset: 0),
-      ),
-    );
-  }
-
   switch (typeId) {
     case 'zip':
       final zl = parseZip(src);
-      if (zl == null) {
-        findings.add(
-          const Finding(
-            id: 'zip.unreadable',
-            severity: Severity.low,
-            titleTr: 'Arşiv dizini okunamadı',
-            reasonTr: 'ZIP imzası var ama merkezi dizin bozuk ya da eksik; kasıtlı bozulmuş olabilir.',
-            evidence: Evidence(offset: 0),
-          ),
-        );
-        break;
-      }
-      final manifest = zl.find('AndroidManifest.xml');
-      final isApk =
-          manifest != null &&
-          zl.entries.any((e) => RegExp(r'^classes\d*\.dex$').hasMatch(e.name));
-      final ooxml = analyzeOoxml(src, zl);
-      var container = 'zip';
-      if (isApk) {
-        container = 'apk';
-        typeId = 'apk';
-        label = 'Android uygulaması (APK)';
-        final raw = readMemberHead(src, manifest, cap: 2 * 1024 * 1024);
-        apkInfo = parseAxml(raw);
-        findings.addAll(apkFindings(apkInfo, manifestPath: manifest.name));
-      } else if (ooxml.isOoxml) {
-        container = 'ooxml';
-        typeId = 'ooxml';
-        final kindTr = switch (ooxml.kind) {
-          'word' => 'Word',
-          'excel' => 'Excel',
-          'powerpoint' => 'PowerPoint',
-          _ => 'Office',
-        };
-        label =
-            '$kindTr belgesi (OOXML${ooxml.macroEnabledType ? ', makro etkin' : ''})';
-        findings.addAll(ooxml.findings);
-        if (ooxml.macroEnabledType &&
-            const {
-              'docx',
-              'xlsx',
-              'pptx',
-              'dotx',
-              'xltx',
-              'potx',
-            }.contains(ext)) {
-          findings.add(
-            Finding(
-              id: 'ooxml.macro_ext_mismatch',
-              severity: Severity.high,
-              titleTr: 'Makrosuz uzantı, makrolu belge',
-              reasonTr:
-                  'Dosya ".$ext" adını taşıyor ama içeriği makro etkin bir Office belgesi.',
-              evidence: const Evidence(entryPath: '[Content_Types].xml'),
-            ),
+      if (zl == null) break; // ZIP signature but unreadable directory.
+      // Check 4: is this ZIP an APK, an Office file or a plain archive?
+      typeId = _classifyZip(src, zl);
+      switch (typeId) {
+        case 'apk':
+          label = 'Android uygulaması (APK)';
+          final manifest = zl.find('AndroidManifest.xml')!;
+          apkInfo = parseAxml(
+            readMemberHead(src, manifest, cap: 2 * 1024 * 1024),
           );
-        }
-      } else if (zl.has('META-INF/MANIFEST.MF')) {
-        container = 'jar';
-        typeId = 'jar';
-        label = 'Java arşivi (JAR)';
-      } else if (zl.entries.any(
-        (e) => RegExp(r'^Payload/[^/]+\.app/').hasMatch(e.name),
-      )) {
-        container = 'ipa';
-        typeId = 'ipa';
-        label = 'iOS uygulaması (IPA)';
+          findings.addAll(
+            checkApkPermissions(apkInfo, manifestPath: manifest.name),
+          ); // 5
+        case 'ooxml':
+          final macro = isMacroEnabledType(src, zl);
+          label =
+              '${ooxmlKindName(zl)} belgesi (OOXML${macro ? ', makro etkin' : ''})';
+          findings.addAll(checkOfficeMacros(src, zl, ext: ext)); // 8
+          findings.addAll(checkOfficeExternalContent(src, zl)); // 9
       }
-      findings.addAll(zipFindings(src, zl, container: container));
+      findings.addAll(checkZipEntryDoubleExtension(zl)); // 2
+      findings.addAll(checkZipBomb(zl)); // 6
+      findings.addAll(checkZipSlip(zl)); // 7
     case 'ole2':
-      findings.addAll(ole2Findings(src, parseOle2(src)));
+      final entries = parseOle2(src);
+      findings.addAll(checkOle2(entries)); // 8 and 9
     case 'pdf':
-      findings.addAll(pdfFindings(src));
+      findings.addAll(checkPdf(src)); // 10
     case 'html' || 'svg':
-      findings.addAll(htmlFindings(src, isSvg: typeId == 'svg'));
-    case 'iso':
-      findings.add(
-        Finding(
-          id: 'iso.disk_image',
-          severity: Severity.medium,
-          titleTr: 'Disk görüntüsü',
-          reasonTr: 'ISO/IMG dosyaları içindeki dosyaların indirme işaretini (MOTW) taşımamasına yol açabilir; saldırganlar bu yüzden kullanır.',
-          evidence: Evidence(offset: match.offset, bytesHex: match.bytesHex),
-        ),
-      );
+      findings.addAll(checkHtml(src, isSvg: typeId == 'svg')); // 11
   }
 
-  // Executable content is worth a notice even when the name is honest: files are usually forwarded to PCs.
-  if (_dangerousTypes.contains(typeId) && typeId != 'class') {
-    findings.add(
-      Finding(
-        id: 'file.executable',
-        severity: Severity.medium,
-        titleTr: 'Çalıştırılabilir program',
-        reasonTr:
-            '${label.split(' (').first} türünde. Telefonda çalışmasa bile bilgisayara iletildiğinde kod çalıştırabilir.',
-        evidence: Evidence(offset: match.offset, bytesHex: match.bytesHex),
-      ),
-    );
-  }
-
-  // Extension versus real content.
-  final allowed = extensionToTypes[ext];
-  if (allowed != null &&
-      typeId != 'unknown' &&
-      typeId != 'empty' &&
-      !allowed.contains(typeId)) {
-    final textLike = typeId == 'text' && allowed.contains('script');
-    final sameCategory =
-        _categoryOf(typeId) ==
-        allowed.map(_categoryOf).firstWhere((_) => true, orElse: () => '');
-    final dangerous = _dangerousTypes.contains(typeId);
-    // A plain .zip holding an OOXML/JAR/APK is still a ZIP container: do not shout.
-    final zipFlavour =
-        allowed.contains('zip') &&
-        const {'ooxml', 'jar', 'apk', 'ipa'}.contains(typeId);
-    if (!textLike && !zipFlavour) {
-      findings.add(
-        Finding(
-          id: 'type.mismatch',
-          severity: dangerous
-              ? Severity.high
-              : (sameCategory ? Severity.low : Severity.medium),
-          titleTr: 'Uzantı ile gerçek tür uyuşmuyor',
-          reasonTr:
-              'Ad ".$ext" diyor, ama dosyanın içeriği "$label". ${dangerous ? 'Çalıştırılabilir bir dosya masum bir uzantının arkasına saklanmış olabilir.' : 'Gönderen uzantıyı yanlış ya da kasıtlı değiştirmiş olabilir.'}',
-          evidence: Evidence(offset: match.offset, bytesHex: match.bytesHex),
-        ),
-      );
-    }
-  }
+  // Check 1: extension versus real type.
+  findings.addAll(checkFileExecutable(typeId, label, match));
+  findings.addAll(checkExtensionMismatch(ext, typeId, label, match));
 
   return AnalysisReport(
     displayName: displayName,
@@ -247,8 +123,79 @@ AnalysisReport analyze(
     realTypeId: typeId,
     realTypeLabelTr: label,
     verdict: Verdict(findings),
+    // Check 12: SHA-256 (with MD5 and SHA-1) fingerprint.
     hashes: withHashes ? computeHashes(src) : null,
     size: src.length,
     apk: apkInfo,
   );
 }
+
+/// Check 4: a ZIP is an APK when it has AndroidManifest.xml AND a classes.dex;
+/// an Office file when it has the Office layout; otherwise a plain ZIP.
+String _classifyZip(FileSource src, ZipListing zl) {
+  final hasManifest = zl.has('AndroidManifest.xml');
+  final hasDex = zl.entries.any(
+    (e) => RegExp(r'^classes\d*\.dex$').hasMatch(e.name),
+  );
+  if (hasManifest && hasDex) return 'apk';
+  if (looksLikeOoxml(zl)) return 'ooxml';
+  return 'zip';
+}
+
+/// Programs are worth a notice even when the name is honest: files are often forwarded to PCs.
+List<Finding> checkFileExecutable(
+  String typeId,
+  String label,
+  TypeMatch match,
+) {
+  if (!dangerousTypes.contains(typeId)) return [];
+  return [
+    Finding(
+      id: 'file.executable',
+      severity: Severity.medium,
+      titleTr: 'Çalıştırılabilir program',
+      reasonTr:
+          '${label.split(' (').first} türünde. Telefonda çalışmasa bile bilgisayara iletildiğinde kod çalıştırabilir.',
+      evidence: Evidence(offset: match.offset, bytesHex: match.bytesHex),
+    ),
+  ];
+}
+
+/// Check 1: the extension says one thing, the content another.
+/// high = a program hides behind a harmless name, low = same group (PNG named .jpg), else medium.
+List<Finding> checkExtensionMismatch(
+  String ext,
+  String typeId,
+  String label,
+  TypeMatch match,
+) {
+  final allowed = extensionToTypes[ext];
+  if (allowed == null || typeId == 'unknown' || typeId == 'empty') return [];
+  if (allowed.contains(typeId)) return [];
+  // A plain .zip that holds an Office file or an APK is still a ZIP: do not shout.
+  if (allowed.contains('zip') && (typeId == 'ooxml' || typeId == 'apk')) {
+    return [];
+  }
+  final dangerous = dangerousTypes.contains(typeId);
+  final sameGroup = _groupOf(typeId) == _groupOf(allowed.first);
+  return [
+    Finding(
+      id: 'type.mismatch',
+      severity: dangerous
+          ? Severity.high
+          : (sameGroup ? Severity.low : Severity.medium),
+      titleTr: 'Uzantı ile gerçek tür uyuşmuyor',
+      reasonTr:
+          'Ad ".$ext" diyor, ama dosyanın içeriği "$label". ${dangerous ? 'Çalıştırılabilir bir dosya masum bir uzantının arkasına saklanmış olabilir.' : 'Gönderen uzantıyı yanlış ya da kasıtlı değiştirmiş olabilir.'}',
+      evidence: Evidence(offset: match.offset, bytesHex: match.bytesHex),
+    ),
+  ];
+}
+
+/// Types in the same group are only a small mistake (PNG vs JPEG).
+String _groupOf(String typeId) => switch (typeId) {
+  'png' || 'jpeg' || 'gif' || 'svg' => 'image',
+  'pdf' || 'ooxml' || 'ole2' => 'document',
+  'text' || 'html' => 'text',
+  _ => typeId,
+};

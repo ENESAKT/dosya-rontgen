@@ -136,7 +136,6 @@ const samples = <Sample>[
     'Blob + base64',
     'kirmizi',
   ),
-  Sample('kurulum.iso', 'kurulum.iso', 'Disk görüntüsü', 'Dikkat', 'dikkat'),
   Sample(
     'padded-name.bin',
     'belge   …   .exe',
@@ -145,8 +144,6 @@ const samples = <Sample>[
     'dikkat',
     displayName: 'belge                              .exe',
   ),
-  Sample('sifreli.zip', 'sifreli.zip', 'Şifreli arşiv', 'Şifreli', 'dikkat'),
-  Sample('ekler.zip', 'ekler.zip', 'Arşiv bulgusu', 'Dikkat', 'dikkat'),
   Sample('logo.svg', 'logo.svg', 'Betik içeren SVG', 'SVG betiği', 'dikkat'),
   Sample(
     'selfi.jpg',

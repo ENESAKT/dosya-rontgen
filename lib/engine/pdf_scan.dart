@@ -13,6 +13,7 @@ class PdfToken {
   int count = 1;
 }
 
+/// The only keywords the check cares about.
 const _interesting = {
   'JavaScript',
   'JS',
@@ -21,12 +22,6 @@ const _interesting = {
   'Launch',
   'EmbeddedFile',
   'URI',
-  'ObjStm',
-  'Encrypt',
-  'RichMedia',
-  'XFA',
-  'JBIG2Decode',
-  'AcroForm',
 };
 
 bool _isDelim(int c) =>
@@ -93,7 +88,8 @@ Map<String, PdfToken> scanPdf(FileSource src) {
   return found;
 }
 
-List<Finding> pdfFindings(FileSource src) {
+/// Check 10: PDF JavaScript and actions (open action, launch, embedded file, link).
+List<Finding> checkPdf(FileSource src) {
   final t = scanPdf(src);
   final out = <Finding>[];
   Evidence ev(PdfToken k) =>
@@ -172,30 +168,6 @@ List<Finding> pdfFindings(FileSource src) {
         titleTr: 'PDF içinde web bağlantısı eylemi',
         reasonTr: 'Belge bir web adresine yönlendirebilir (/URI). Çoğu zaman zararsızdır; adresi tıklamadan önce kontrol edin.',
         evidence: ev(uri),
-      ),
-    );
-  }
-  final obj = t['ObjStm'];
-  if (obj != null) {
-    out.add(
-      Finding(
-        id: 'pdf.objstm',
-        severity: Severity.info,
-        titleTr: 'Nesneler sıkıştırılmış akışlarda',
-        reasonTr: 'Bazı nesneler sıkıştırılmış olduğu için yukarıdaki sayımlar alt sınırdır; gizli öğeler görünmeyebilir.',
-        evidence: ev(obj),
-      ),
-    );
-  }
-  final enc = t['Encrypt'];
-  if (enc != null) {
-    out.add(
-      Finding(
-        id: 'pdf.encrypted',
-        severity: Severity.info,
-        titleTr: 'PDF şifreli',
-        reasonTr: 'İçerik şifreli olduğundan taranamadı.',
-        evidence: ev(enc),
       ),
     );
   }

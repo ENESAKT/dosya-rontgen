@@ -2,9 +2,6 @@
  "bomba-demo.zip": {
   "expect": "kirmizi"
  },
- "ekler.zip": {
-  "expect": "dikkat"
- },
  "fatura.docm": {
   "expect": "kirmizi"
  },
@@ -23,9 +20,6 @@
  "kargo.pdf": {
   "expect": "kirmizi"
  },
- "kurulum.iso": {
-  "expect": "dikkat"
- },
  "logo.svg": {
   "expect": "dikkat"
  },
@@ -43,13 +37,10 @@
   "expect": "kirmizi"
  },
  "rtlo-sample.bin": {
-  "displayName": "March 25 \u202excod.scr",
+  "displayName": "March 25 ‮xcod.scr",
   "expect": "kirmizi"
  },
  "selfi.jpg": {
-  "expect": "dikkat"
- },
- "sifreli.zip": {
   "expect": "dikkat"
  },
  "smuggle.html": {
