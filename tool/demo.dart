@@ -1,24 +1,33 @@
-// Runs the DosyaRöntgen engine over demo samples and prints a table.
+// Runs the 12 checks over the demo samples and prints one line per file.
 //
-//   dart run tool/demo.dart                 # every file in samples/out
-//   dart run tool/demo.dart <file-or-dir>…  # your own files (e.g. a built APK)
-//   dart run tool/demo.dart -v              # also print every finding with evidence
+//   dart run tool/demo.dart                 # every file in assets/demo-samples
+//   dart run tool/demo.dart <file-or-dir>…  # your own files
+//   dart run tool/demo.dart -v              # also print every check with its reason
 //
-// The engine only reads bytes; nothing is opened, executed, extracted or uploaded.
+// Column "1..12": one letter per check, in order.
+//   P = passed (Geçti)   X = caught (Takıldı)   ! = warning (Dikkat)   - = not needed (Gerekmedi)
+// The checks only read bytes; nothing is opened, executed, extracted or uploaded.
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:dosya_rontgen/engine/analyzer.dart';
+import 'package:dosya_rontgen/checks/all_checks.dart';
+import 'package:dosya_rontgen/checks/check.dart';
 import 'package:dosya_rontgen/engine/source.dart';
-import 'package:dosya_rontgen/engine/verdict.dart';
 
 String _pad(String s, int n) =>
     s.length >= n ? '${s.substring(0, n - 1)}…' : s.padRight(n);
 
+const _letter = {
+  CheckStatus.passed: 'P',
+  CheckStatus.caught: 'X',
+  CheckStatus.warning: '!',
+  CheckStatus.notNeeded: '-',
+};
+
 void main(List<String> args) {
   final verbose = args.contains('-v');
   final targets = args.where((a) => a != '-v').toList();
-  if (targets.isEmpty) targets.add('samples/out');
+  if (targets.isEmpty) targets.add('assets/demo-samples');
 
   final files = <File>[];
   for (final t in targets) {
@@ -36,7 +45,7 @@ void main(List<String> args) {
   }
   files.sort((a, b) => a.path.compareTo(b.path));
 
-  // Optional per-sample display names (RTLO / padded names cannot be real file names) and expectations.
+  // Optional display names (tricky names cannot be real file names) and expected verdicts.
   final manifest = <String, Map<String, dynamic>>{};
   for (final t in targets) {
     final m = File('$t/_manifest.json');
@@ -47,9 +56,9 @@ void main(List<String> args) {
   }
 
   stdout.writeln(
-    '${_pad('file', 22)} ${_pad('real type', 34)} ${_pad('verdict', 11)} ${_pad('expect', 17)} findings',
+    '${_pad('file', 22)} ${_pad('real type', 34)} 1..12         ${_pad('verdict', 11)} expect',
   );
-  stdout.writeln('-' * 120);
+  stdout.writeln('-' * 100);
   var mismatches = 0;
   for (final f in files) {
     final base = f.uri.pathSegments.last;
@@ -57,29 +66,24 @@ void main(List<String> args) {
     final display = (info?['displayName'] as String?) ?? base;
     final src = RandomAccessFileSource(f.path);
     try {
-      final r = analyze(src, displayName: display);
+      final r = runAllChecks(src, displayName: display);
+      final row = r.results.map((c) => _letter[c.status]).join();
       final level = r.verdict.level.name;
       final expect = info?['expect'] as String?;
-      final ok = expect == null ? '-' : (expect == level ? 'OK' : 'MISMATCH');
+      final ok = expect == null ? '' : (expect == level ? 'OK' : 'MISMATCH');
       if (ok == 'MISMATCH') mismatches++;
-      final ids = r.findings
-          .where((x) => x.severity != Severity.info)
-          .map((x) => x.id)
-          .toSet()
-          .join(', ');
       stdout.writeln(
-        '${_pad(base, 22)} ${_pad(r.realTypeLabelTr, 34)} ${_pad(level, 11)} ${_pad(expect == null ? '' : '$expect $ok', 17)} $ids',
+        '${_pad(base, 22)} ${_pad(r.realTypeLabelTr, 34)} $row  ${_pad(level, 11)} ${expect ?? ''} $ok',
       );
       if (verbose) {
-        stdout.writeln('    sha256 ${r.hashes?.sha256}');
-        if (r.apk != null) {
+        stdout.writeln('    sha256 ${r.sha256}');
+        for (final c in r.results) {
+          final text =
+              c.status == CheckStatus.caught || c.status == CheckStatus.warning
+              ? '${c.foundTr} | ${c.becauseTr} | ${c.adviceTr}'
+              : c.whyTr;
           stdout.writeln(
-            '    apk package=${r.apk!.packageName} permissions=${r.apk!.permissions.length}',
-          );
-        }
-        for (final x in r.findings) {
-          stdout.writeln(
-            '    ${x.severity.name.padRight(6)} ${x.id}: ${x.titleTr} (${x.evidence})',
+            '    ${c.number.toString().padLeft(2)} ${_letter[c.status]} ${c.titleTr}: $text',
           );
         }
       }
@@ -87,7 +91,7 @@ void main(List<String> args) {
       src.close();
     }
   }
-  stdout.writeln('-' * 120);
+  stdout.writeln('-' * 100);
   stdout.writeln(
     mismatches == 0
         ? 'All expectations met.'
