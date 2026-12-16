@@ -37,14 +37,14 @@ CheckResult checkSha256Fingerprint(ScanContext ctx) {
 
   final result = passed(
     sha256FingerprintCheck,
-    'Dosyadan 64 karakterlik parmak izi çıkarıldı. Hiçbir yere gönderilmedi.',
+    'Dosyanın 64 karakterlik parmak izi: $fingerprint. Hiçbir yere gönderilmedi.',
   );
   return CheckResult(
     number: result.number,
     titleTr: result.titleTr,
     group: result.group,
     status: result.status,
-    shortTr: '${fingerprint.substring(0, 4)}...${fingerprint.substring(60)}',
+    shortTr: fingerprint,
     whyTr: result.whyTr,
   );
 }

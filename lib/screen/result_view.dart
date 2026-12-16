@@ -1,5 +1,6 @@
 // Done view: summary card on top, then the 12 results grouped by CheckGroup.
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'ui.dart';
@@ -103,9 +104,6 @@ class _SummaryCard extends StatelessWidget {
     final advice = stuck == 0 ? _cleanAdvice : flagged.first.adviceTr;
 
     final sha = report.sha256 ?? '';
-    final print = sha.length >= 12
-        ? '${sha.substring(0, 8)}…${sha.substring(sha.length - 4)}'
-        : sha;
 
     // One card: a coloured band with one plain sentence, then the details.
     return Container(
@@ -231,32 +229,48 @@ class _SummaryCard extends StatelessWidget {
                   ),
                 ),
                 const Gap(10),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 8,
-                  ),
-                  decoration: BoxDecoration(
-                    color: C.soft,
+                // Full 64-character fingerprint; a tap copies it.
+                Material(
+                  color: C.soft,
+                  borderRadius: BorderRadius.circular(12),
+                  child: InkWell(
                     borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      const Lab('Parmak izi · SHA-256'),
-                      const SizedBox(height: 2),
-                      Row(
+                    onTap: sha.isEmpty
+                        ? null
+                        : () {
+                            Clipboard.setData(ClipboardData(text: sha));
+                            ScaffoldMessenger.of(context)
+                              ..hideCurrentSnackBar()
+                              ..showSnackBar(
+                                const SnackBar(
+                                  content: Text('Parmak izi kopyalandı'),
+                                ),
+                              );
+                          },
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(print, style: mono(13, weight: FontWeight.w700)),
-                          const Spacer(),
-                          Text(
-                            'dosyanın kimliği',
-                            style: txt(11, color: C.dim),
+                          Row(
+                            children: [
+                              const Lab('Parmak izi · SHA-256'),
+                              const Spacer(),
+                              Text(
+                                'dokun, kopyala',
+                                style: txt(11, color: C.dim),
+                              ),
+                            ],
                           ),
+                          const SizedBox(height: 4),
+                          Text(sha, style: mono(13, weight: FontWeight.w700)),
                         ],
                       ),
-                    ],
+                    ),
                   ),
                 ),
               ],
